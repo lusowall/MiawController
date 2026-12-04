@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "MIAW Remote",
+  "version": "1.1.0",
+  "description": "Télécommande WebRTC pour le lecteur de miaw.tv : un QR code, le téléphone, zéro serveur.",
+  "minimum_chrome_version": "119",
+  "permissions": ["offscreen", "storage"],
+  "host_permissions": [
+    "*://miaw.tv/*",
+    "*://*.miaw.tv/*",
+    "*://*.staticmoly.me/*",
+    "*://*.fradov.com/*",
+    "*://*.ofbax.com/*",
+    "*://*.dotrab.com/*",
+    "*://*.miwav.net/*",
+    "*://*.vrodaz.com/*",
+    "*://*.tapirov.com/*",
+    "*://*.sadrip.com/*",
+    "*://*.vromov.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "MIAW Remote",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.miaw.tv/*",
+        "*://*.staticmoly.me/*",
+        "*://*.fradov.com/*",
+        "*://*.ofbax.com/*",
+        "*://*.dotrab.com/*",
+        "*://*.miwav.net/*",
+        "*://*.vrodaz.com/*",
+        "*://*.tapirov.com/*",
+        "*://*.sadrip.com/*",
+        "*://*.vromov.com/*"
+      ],
+      "js": ["content.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://*.miaw.tv/*"],
+      "js": ["pair.js", "qrcode.js", "panel.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

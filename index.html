@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080a">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MIAW Remote">
+<title>MIAW Remote — télécommande miaw.tv</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c7f36b'/%3E%3Cpath d='M24 20v24l20-12z' fill='%23141b0b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root{
+    --bg:#05080a;
+    --card:#0b1011;
+    --card-2:#111718;
+    --line:rgba(250,251,251,.11);
+    --text:#fafbfb;
+    --muted:rgba(250,251,251,.56);
+    --dim:rgba(250,251,251,.34);
+    --accent:#c7f36b;
+    --accent-ink:#141b0b;
+    --ok:#39d98a;
+    --warn:#e8b04a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.3 "Instrument Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+    background-image:
+      radial-gradient(90% 45% at 50% -8%,rgba(199,243,107,.14),transparent 62%),
+      radial-gradient(60% 30% at 100% 100%,rgba(199,243,107,.05),transparent 70%);
+  }
+  button,input{font:inherit}
+  button{color:inherit}
+  .app{
+    height:100dvh;max-width:470px;margin:0 auto;display:flex;flex-direction:column;
+    gap:16px;padding:max(16px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom));
+    overflow-y:auto;overscroll-behavior:contain;
+  }
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;flex:none}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .logo{
+    width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;
+    color:var(--accent);background:rgba(199,243,107,.1);border:1px solid rgba(199,243,107,.18);
+    box-shadow:0 0 24px rgba(199,243,107,.08);
+  }
+  .logo svg{width:21px;height:21px}
+  .brand-text{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .brand-name{font-weight:700;letter-spacing:.15em;font-size:13.5px}
+  .brand-sub{font-size:10px;letter-spacing:.16em;font-weight:600;color:var(--dim)}
+  .status{display:flex;align-items:center;gap:7px;min-width:0;flex:none}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+  .dot[data-tone="ok"]{background:var(--ok);box-shadow:0 0 10px rgba(57,217,138,.55)}
+  .dot[data-tone="wait"]{background:var(--warn);animation:pulse 1.2s ease-in-out infinite}
+  .dot[data-tone="off"]{background:#ef7f70}
+  @keyframes pulse{50%{opacity:.3}}
+  #statusText{font-size:11.5px;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:18px;min-height:0}
+  main > *{flex:none}
+  .now{
+    position:relative;padding:17px 17px 14px;border:1px solid var(--line);border-radius:23px;
+    background:
+      radial-gradient(110% 90% at 0% 0%,rgba(199,243,107,.06),transparent 55%),
+      linear-gradient(180deg,var(--card-2),var(--card));
+    box-shadow:0 24px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.035);
+    overflow:hidden;
+  }
+  .eyebrow{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;letter-spacing:.13em;color:var(--dim);text-transform:uppercase}
+  .eyebrow i{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(199,243,107,.7)}
+  h1{
+    margin:9px 0 0;font-size:23px;line-height:1.14;font-weight:650;letter-spacing:-.02em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:1.2em;
+  }
+  .meta{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta b{font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+  .meta .sep{opacity:.6}
+  .timeline{display:flex;align-items:center;gap:9px;margin-top:15px}
+  .time{font-variant-numeric:tabular-nums;font-size:11px;color:var(--muted);flex:none;min-width:34px}
+  .time.end{text-align:right}
+  .timeline .time:first-child{color:var(--text);font-weight:600}
+  .range{--p:0%;-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;padding:0;outline:none;cursor:pointer}
+  .range::-webkit-slider-runnable-track{height:5px;border-radius:999px;background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--p),rgba(250,251,251,.15) var(--p),rgba(250,251,251,.15) 100%)}
+  .range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:var(--accent);border:0;box-shadow:0 0 0 4px rgba(199,243,107,.12),0 2px 8px rgba(0,0,0,.5)}
+  .range::-moz-range-track{height:5px;border-radius:999px;background:rgba(250,251,251,.15)}
+  .range::-moz-range-progress{height:5px;border-radius:999px;background:var(--accent)}
+  .range::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(199,243,107,.12)}
+  .range:disabled{opacity:.45;cursor:default}
+  .controls{display:flex;align-items:center;gap:8px}
+  .skip{
+    flex:1;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    border:1px solid var(--line);border-radius:16px;background:rgba(250,251,251,.045);color:var(--muted);
+    cursor:pointer;transition:background .15s ease,transform .1s ease,color .15s ease;
+  }
+  .skip svg{width:17px;height:17px}
+  .skip span{font-size:9.5px;font-weight:600;letter-spacing:.03em}
+  .skip:hover{background:rgba(250,251,251,.08);color:var(--text)}
+  .skip:active{transform:scale(.96)}
+  .play{
+    flex:none;width:76px;height:76px;border-radius:50%;border:0;display:grid;place-items:center;
+    background:var(--accent);color:var(--accent-ink);cursor:pointer;
+    box-shadow:0 12px 34px rgba(199,243,107,.22),0 0 0 1px rgba(199,243,107,.18);
+    transition:transform .12s ease,filter .15s ease;
+  }
+  .play:hover{filter:brightness(1.05)}
+  .play:active{transform:scale(.94)}
+  .play svg{width:30px;height:30px;margin-left:2px}
+  .play .ico-pause{margin-left:0;display:none}
+  body[data-paused="0"] .play .ico-play{display:none}
+  body[data-paused="0"] .play .ico-pause{display:block}
+  .volume{display:flex;align-items:center;gap:10px;padding:0 2px}
+  .round{
+    width:42px;height:42px;flex:none;border-radius:13px;border:1px solid var(--line);
+    background:rgba(250,251,251,.045);color:var(--muted);display:grid;place-items:center;cursor:pointer;
+  }
+  .round:hover{background:rgba(250,251,251,.08);color:var(--text)}
+  .round svg{width:19px;height:19px}
+  .round .ico-muted{display:none}
+  body[data-muted="1"] .round .ico-vol{display:none}
+  body[data-muted="1"] .round .ico-muted{display:block}
+  #volLabel{min-width:42px;text-align:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .secondary{display:grid;grid-template-columns:1fr 1.35fr;gap:8px}
+  .pill{
+    height:48px;border:1px solid var(--line);border-radius:14px;background:rgba(250,251,251,.045);
+    color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+    font-size:12.5px;font-weight:600;transition:background .15s ease,color .15s ease,transform .1s ease;
+  }
+  .pill:hover{background:rgba(250,251,251,.08);color:var(--text)}
+  .pill:active{transform:scale(.98)}
+  .pill svg{width:17px;height:17px}
+  .pill b{color:var(--text);font-weight:650}
+  .pill small{font-size:10px;font-weight:500;color:var(--dim)}
+  footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px;color:var(--dim);font-size:9.5px;letter-spacing:.04em;flex:none}
+  .foot-left{display:flex;align-items:center;gap:6px;min-width:0}
+  .foot-left i{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.75;flex:none}
+  .foot-left span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #rtt{font-variant-numeric:tabular-nums;flex:none}
+  .overlay{
+    position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;
+    background:rgba(5,8,10,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    transition:opacity .2s ease;
+  }
+  .overlay[hidden]{display:none}
+  .overlay-card{
+    width:100%;max-width:330px;text-align:center;padding:26px 22px;border:1px solid var(--line);border-radius:24px;
+    background:linear-gradient(180deg,#111718,#0a0e0f);box-shadow:0 30px 80px rgba(0,0,0,.6);
+  }
+  .spinner{
+    width:38px;height:38px;margin:0 auto 16px;border-radius:50%;
+    border:2.5px solid rgba(199,243,107,.18);border-top-color:var(--accent);animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .overlay-ico{width:48px;height:48px;margin:0 auto 14px;display:grid;place-items:center;border-radius:15px;background:rgba(199,243,107,.1);color:var(--accent);border:1px solid rgba(199,243,107,.16)}
+  .overlay-ico svg{width:25px;height:25px}
+  .overlay h2{margin:0;font-size:19px;letter-spacing:-.015em;font-weight:650}
+  .overlay p{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .overlay .btn{
+    margin-top:16px;height:40px;padding:0 18px;border-radius:11px;border:1px solid var(--line);
+    background:rgba(250,251,251,.06);color:var(--text);font-weight:600;font-size:12.5px;cursor:pointer;
+  }
+  .overlay .btn:hover{background:rgba(250,251,251,.1)}
+  .overlay .btn[hidden]{display:none}
+  .overlay .tiny{margin:13px 0 0;font-size:10.5px;color:var(--dim);line-height:1.45}
+  .toast{
+    position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    z-index:60;max-width:calc(100vw - 40px);padding:10px 15px;border-radius:12px;
+    background:#1a2223;border:1px solid var(--line);color:var(--text);font-size:12px;
+    box-shadow:0 16px 40px rgba(0,0,0,.5);text-align:center;line-height:1.4;
+  }
+  .toast[hidden]{display:none}
+  body[data-live="0"] .app main{opacity:.62}
+  body[data-live="0"] .skip,
+  body[data-live="0"] .play,
+  body[data-live="0"] .round,
+  body[data-live="0"] .pill{pointer-events:none}
+  @media (max-height:700px){
+    .app{gap:11px;padding-top:max(10px,env(safe-area-inset-top))}
+    h1{font-size:20px}
+    .now{padding:14px 14px 11px}
+    main{gap:13px}
+    .play{width:66px;height:66px}
+    .skip{height:50px}
+    .pill{height:43px}
+    .timeline{margin-top:10px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .dot,.spinner{animation:none!important}
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body data-paused="1" data-muted="0" data-live="0">
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 9.4 5.5 3.8l4.6 3.3h3.8l4.6-3.3 1.1 5.6c1 1.7 1.3 3.9.7 5.8-.9 3-3.7 4.8-8.3 4.8s-7.4-1.8-8.3-4.8c-.6-1.9-.3-4.1.7-5.8Z"/><path d="M9.2 13.4v.9M14.8 13.4v.9M10.8 16.3c.8.5 1.6.5 2.4 0"/></svg>
+      </span>
+      <span class="brand-text"><span class="brand-name">MIAW</span><span class="brand-sub">REMOTE</span></span>
+    </div>
+    <div class="status" aria-live="polite"><span class="dot" id="dot" data-tone="wait"></span><span id="statusText">Connexion…</span></div>
+  </header>
+
+  <main>
+    <section class="now" aria-label="Lecture en cours">
+      <div class="eyebrow"><i></i><span id="eyebrowText">LECTEUR MIAW</span></div>
+      <h1 id="title">Recherche du lecteur…</h1>
+      <div class="meta"><b id="host">miaw.tv</b><span class="sep">·</span><span id="quality">WebRTC</span></div>
+      <div class="timeline">
+        <span class="time" id="cur">0:00</span>
+        <input class="range" id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position dans la vidéo" disabled>
+        <span class="time end" id="dur">0:00</span>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Contrôles de lecture">
+      <button class="skip" type="button" data-seek="-60" aria-label="Reculer de 60 secondes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v5h5"/><path d="M4.6 14A8 8 0 1 0 6 6.2"/><path d="M12 7v5l3 2"/></svg>
+        <span>60</span>
+      </button>
+      <button class="skip" type="button" data-seek="-10" aria-label="Reculer de 10 secondes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7 5 12l6 5z" fill="currentColor" stroke="none"/><path d="M19 7l-6 5 6 5z" fill="currentColor" stroke="none"/></svg>
+        <span>10</span>
+      </button>
+      <button class="play" id="play" type="button" aria-label="Lecture ou pause">
+        <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.87l10.2-6.5a1 1 0 0 0 0-1.74L9.5 4.63A1 1 0 0 0 8 5.5Z"/></svg>
+        <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+      </button>
+      <button class="skip" type="button" data-seek="10" aria-label="Avancer de 10 secondes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7l6 5-6 5z" fill="currentColor" stroke="none"/><path d="M5 7l6 5-6 5z" fill="currentColor" stroke="none"/></svg>
+        <span>10</span>
+      </button>
+      <button class="skip" type="button" data-seek="60" aria-label="Avancer de 60 secondes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9v5h-5"/><path d="M19.4 14A8 8 0 1 1 18 6.2"/><path d="M12 7v5l3 2"/></svg>
+        <span>60</span>
+      </button>
+    </section>
+
+    <section class="volume" aria-label="Volume">
+      <button class="round" id="mute" type="button" aria-label="Couper ou rétablir le son">
+        <svg class="ico-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h4L13 5v14L8 14.5H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        <svg class="ico-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h4L13 5v14L8 14.5H4z"/><path d="m16.5 9 5 6M21.5 9l-5 6"/></svg>
+      </button>
+      <input class="range" id="vol" type="range" min="0" max="100" value="100" aria-label="Volume" disabled>
+      <span id="volLabel">100 %</span>
+    </section>
+
+    <section class="secondary">
+      <button class="pill" id="rate" type="button" aria-label="Changer la vitesse de lecture"><b id="rateLabel">1×</b><small>Vitesse</small></button>
+      <button class="pill" id="fs" type="button" aria-label="Plein écran sur le Chromebook">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4"/></svg>
+        Plein écran
+      </button>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot-left"><i></i><span id="linkState">Connexion sécurisée</span></div>
+    <span id="rtt">P2P</span>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" role="status" aria-live="polite">
+  <div class="overlay-card">
+    <div class="spinner" id="overlaySpinner"></div>
+    <div class="overlay-ico" id="overlayIcon" hidden></div>
+    <h2 id="overlayTitle">Connexion au Chromebook…</h2>
+    <p id="overlayText">Recherche du lecteur miaw.tv.</p>
+    <button class="btn" id="retry" type="button" hidden>Réessayer</button>
+    <p class="tiny" id="overlayHint">Scannez le QR code affiché sur miaw.tv.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="./peerjs.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const dot = $('dot');
+  const statusText = $('statusText');
+  const titleEl = $('title');
+  const hostEl = $('host');
+  const qualityEl = $('quality');
+  const curEl = $('cur');
+  const durEl = $('dur');
+  const seek = $('seek');
+  const playBtn = $('play');
+  const muteBtn = $('mute');
+  const vol = $('vol');
+  const volLabel = $('volLabel');
+  const rateBtn = $('rate');
+  const rateLabel = $('rateLabel');
+  const fsBtn = $('fs');
+  const overlay = $('overlay');
+  const overlayTitle = $('overlayTitle');
+  const overlayText = $('overlayText');
+  const overlayHint = $('overlayHint');
+  const overlaySpinner = $('overlaySpinner');
+  const overlayIcon = $('overlayIcon');
+  const retryBtn = $('retry');
+  const toastEl = $('toast');
+  const linkState = $('linkState');
+  const rttEl = $('rtt');
+
+  const RATES = [0.75, 1, 1.25, 1.5, 2];
+  const STORAGE_KEY = 'miaw.remote.pair.v2';
+  const PEER_CONFIG = {
+    config: {
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] }
+      ]
+    }
+  };
+
+  const ICON = {
+    tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="m10 10 5 2.5-5 2.5z" fill="currentColor" stroke="none"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1.1l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5"/><path d="M14 11a5 5 0 0 0-7.1-.1L4.5 13.3a5 5 0 0 0 7.1 7.1L13 19"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 20h18.4Z"/><path d="M12 9v5M12 17.2v.1"/></svg>'
+  };
+
+  let pair = null;
+  let peer = null;
+  let conn = null;
+  let generation = 0;
+  let retryTimer = null;
+  let authenticated = false;
+  let pingTimer = null;
+  let pingSentAt = 0;
+  let lastPongAt = 0;
+  let lastMessageAt = 0;
+  let state = null;
+  let receivedAt = 0;
+  let draggingSeek = false;
+  let draggingVolume = false;
+  let lastVolumeSent = 0;
+  let toastTimer = null;
+  let overlayMode = '';
+
+  function parsePair() {
+    const valid = (value) =>
+      !!value &&
+      /^miaw-[a-f0-9]{20}$/.test(String(value.id || '')) &&
+      /^[a-f0-9]{32}$/.test(String(value.token || ''));
+
+    let fromHash = null;
+    const hash = location.hash ? location.hash.slice(1) : '';
+    if (hash) {
+      const parts = hash.split('.');
+      if (parts.length === 2) fromHash = { id: parts[0], token: parts[1] };
+    }
+    if (valid(fromHash)) {
+      pair = fromHash;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pair));
+      } catch {
+        /* stockage indisponible */
+      }
+      history.replaceState(null, '', location.pathname + location.search);
+      return;
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (valid(stored)) {
+        pair = { id: stored.id, token: stored.token };
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      pair = null;
+    }
+  }
+
+  function fmt(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) seconds = 0;
+    const total = Math.floor(seconds);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return h
+      ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+      : m + ':' + String(s).padStart(2, '0');
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function cleanTitle(value) {
+    return String(value || '')
+      .replace(/\s*[·|–-]\s*MIAW\s*$/i, '')
+      .replace(/^Regarder\s+/i, '')
+      .trim();
+  }
+
+  function setStatus(tone, text) {
+    dot.dataset.tone = tone;
+    statusText.textContent = text;
+  }
+
+  function setLive(value) {
+    document.body.dataset.live = value ? '1' : '0';
+    seek.disabled = !value;
+    vol.disabled = !value;
+  }
+
+  function showOverlay(mode, options = {}) {
+    overlayMode = mode;
+    overlay.hidden = false;
+    overlaySpinner.hidden = options.spinner === false;
+    overlayIcon.hidden = !options.icon;
+    if (options.icon) overlayIcon.innerHTML = options.icon;
+    overlayTitle.textContent = options.title || '';
+    overlayText.textContent = options.text || '';
+    overlayHint.textContent = options.hint || '';
+    overlayHint.hidden = !options.hint;
+    retryBtn.hidden = !options.retry;
+  }
+
+  function hideOverlay() {
+    overlay.hidden = true;
+    overlayMode = '';
+  }
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 4200);
+  }
+
+  function setRangeFill(input) {
+    const min = Number(input.min) || 0;
+    const max = Number(input.max) || 1;
+    const value = Number(input.value) || 0;
+    const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
+    input.style.setProperty('--p', clamp(percent, 0, 100) + '%');
+  }
+
+  function currentTime() {
+    if (!state) return 0;
+    let time = Number(state.time) || 0;
+    if (!state.paused && !draggingSeek) {
+      time += ((performance.now() - receivedAt) / 1000) * (Number(state.rate) || 1);
+    }
+    const duration = Number(state.duration) || 0;
+    if (duration > 0) time = Math.min(duration, time);
+    return Math.max(0, time);
+  }
+
+  function render() {
+    if (!state) return;
+
+    const paused = !!state.paused;
+    document.body.dataset.paused = paused ? '1' : '0';
+    const muted = !!state.muted || !(Number(state.volume) > 0);
+    document.body.dataset.muted = muted ? '1' : '0';
+
+    const duration = Number(state.duration) || 0;
+    const time = currentTime();
+    curEl.textContent = fmt(draggingSeek ? Number(seek.value) : time);
+    durEl.textContent = duration > 0 ? fmt(duration) : '--:--';
+
+    if (!draggingSeek) {
+      seek.max = duration > 0 ? String(duration) : '1';
+      seek.value = String(duration > 0 ? time : 0);
+      setRangeFill(seek);
+    }
+
+    if (!draggingVolume) {
+      vol.value = String(clamp((Number(state.volume) || 0) * 100, 0, 100));
+      setRangeFill(vol);
+    }
+    volLabel.textContent = muted ? 'Muet' : Math.round((Number(state.volume) || 0) * 100) + ' %';
+
+    const rate = Number(state.rate) || 1;
+    rateLabel.textContent = (Number.isInteger(rate) ? rate : rate.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')) + '×';
+
+    const title = cleanTitle(state.title);
+    titleEl.textContent = title || 'Lecture en cours';
+    hostEl.textContent = state.host ? 'via ' + state.host : 'miaw.tv';
+    qualityEl.textContent = paused ? 'En pause' : 'Lecture';
+  }
+
+  function send(message) {
+    if (!conn || !conn.open) return false;
+    try {
+      conn.send(message);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function command(name, value) {
+    if (!authenticated) {
+      toast('Connexion au Chromebook en cours…');
+      return;
+    }
+    if (navigator.vibrate) navigator.vibrate(8);
+    send({ type: 'cmd', name, value });
+  }
+
+  function scheduleReconnect(gen, delay = 1800) {
+    if (gen !== generation || retryTimer) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      if (gen === generation) connect();
+    }, delay);
+  }
+
+  function stopPing() {
+    clearInterval(pingTimer);
+    pingTimer = null;
+    pingSentAt = 0;
+    lastPongAt = 0;
+    rttEl.textContent = 'P2P';
+  }
+
+  function startPing() {
+    stopPing();
+    pingTimer = setInterval(() => {
+      if (!conn || !conn.open || !authenticated) return;
+      pingSentAt = performance.now();
+      send({ type: 'ping', ts: pingSentAt });
+    }, 4000);
+  }
+
+  function onWelcome() {
+    authenticated = true;
+    setLive(true);
+    setStatus('ok', 'Connecté');
+    startPing();
+    if (!state) {
+      showOverlay('waiting-video', {
+        spinner: true,
+        title: 'Connecté au Chromebook',
+        text: 'En attente d’une vidéo sur miaw.tv.',
+        hint: 'Lancez un film ou un épisode sur le Chromebook.'
+      });
+    }
+  }
+
+  function onState(message) {
+    if (message.none) {
+      state = null;
+      receivedAt = performance.now();
+      setLive(true);
+      setStatus('ok', 'Connecté · aucune vidéo');
+      showOverlay('waiting-video', {
+        spinner: true,
+        title: 'Aucune vidéo détectée',
+        text: 'Ouvrez un film ou un épisode sur miaw.tv, puis lancez la lecture.',
+        hint: 'La télécommande se mettra à jour automatiquement.',
+        retry: false
+      });
+      return;
+    }
+
+    if (!message.state) return;
+    state = { ...message.state, title: message.state.title || '' };
+    receivedAt = performance.now();
+    setLive(true);
+    setStatus('ok', 'Connecté');
+    hideOverlay();
+    if (titleEl.textContent !== cleanTitle(state.title) && cleanTitle(state.title)) {
+      titleEl.textContent = cleanTitle(state.title);
+    }
+    render();
+  }
+
+  function onData(message) {
+    if (!message || typeof message !== 'object') return;
+    lastMessageAt = performance.now();
+    if (message.type === 'welcome') {
+      onWelcome();
+      return;
+    }
+    if (message.type === 'state') {
+      onState(message);
+      return;
+    }
+    if (message.type === 'pong') {
+      lastPongAt = performance.now();
+      if (Number.isFinite(message.ts)) {
+        const rtt = Math.max(0, Math.round(performance.now() - message.ts));
+        rttEl.textContent = 'P2P · ' + rtt + ' ms';
+      }
+      return;
+    }
+    if (message.type === 'toast' && message.message) {
+      toast(String(message.message));
+    }
+  }
+
+  function destroyPeer() {
+    stopPing();
+    authenticated = false;
+    lastMessageAt = 0;
+    if (conn) {
+      try {
+        conn.close();
+      } catch {
+        /* déjà fermé */
+      }
+      conn = null;
+    }
+    if (peer) {
+      const old = peer;
+      peer = null;
+      try {
+        old.destroy();
+      } catch {
+        /* déjà détruit */
+      }
+    }
+  }
+
+  function connect() {
+    if (!pair) {
+      showOverlay('setup', {
+        spinner: false,
+        icon: ICON.link,
+        title: 'Appairez votre télécommande',
+        text: 'Ouvrez miaw.tv sur le Chromebook, cliquez sur le bouton vert MIAW Remote, puis scannez le QR code.',
+        hint: 'Le code est valable tant que l’onglet miaw.tv reste ouvert.'
+      });
+      setStatus('off', 'Non appairée');
+      setLive(false);
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      showOverlay('insecure', {
+        spinner: false,
+        icon: ICON.warn,
+        title: 'HTTPS requis',
+        text: 'WebRTC ne fonctionne que sur une page HTTPS. Hébergez cette page sur GitHub Pages ou Netlify.',
+        hint: 'Une simple page HTTP ne peut pas se connecter au Chromebook.'
+      });
+      setStatus('off', 'HTTPS requis');
+      setLive(false);
+      return;
+    }
+
+    if (!window.RTCPeerConnection || typeof Peer === 'undefined') {
+      showOverlay('error', {
+        spinner: false,
+        icon: ICON.warn,
+        title: 'Navigateur incompatible',
+        text: 'Ce navigateur ne prend pas en charge WebRTC ou le script PeerJS n’a pas été chargé.',
+        hint: 'Essayez Chrome ou Safari à jour.'
+      });
+      setStatus('off', 'Incompatible');
+      return;
+    }
+
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    generation += 1;
+    const gen = generation;
+    destroyPeer();
+    setLive(false);
+    setStatus('wait', 'Connexion…');
+    showOverlay('connecting', {
+      spinner: true,
+      title: 'Connexion au Chromebook…',
+      text: 'Recherche du lecteur miaw.tv.',
+      hint: 'La première connexion peut prendre quelques secondes.'
+    });
+
+    let instance;
+    try {
+      instance = peer = new Peer(PEER_CONFIG);
+    } catch {
+      scheduleReconnect(gen, 3000);
+      return;
+    }
+
+    instance.on('open', () => {
+      if (gen !== generation) return;
+      let authTimer = null;
+      let openTimer = null;
+
+      let connection;
+      try {
+        connection = conn = instance.connect(pair.id, {
+          label: 'miaw-remote',
+          reliable: true,
+          serialization: 'json'
+        });
+      } catch {
+        scheduleReconnect(gen, 2000);
+        return;
+      }
+
+      openTimer = setTimeout(() => {
+        if (gen !== generation) return;
+        if (conn === connection && !connection.open) {
+          try {
+            connection.close();
+          } catch {
+            /* rien */
+          }
+          scheduleReconnect(gen, 1500);
+        }
+      }, 12000);
+
+      connection.on('open', () => {
+        clearTimeout(openTimer);
+        if (gen !== generation) return;
+        try {
+          connection.send({ type: 'hello', token: pair.token });
+        } catch {
+          scheduleReconnect(gen, 1500);
+          return;
+        }
+        authTimer = setTimeout(() => {
+          if (gen !== generation || authenticated) return;
+          try {
+            connection.close();
+          } catch {
+            /* rien */
+          }
+          scheduleReconnect(gen, 1500);
+        }, 7000);
+      });
+
+      connection.on('data', (message) => {
+        if (gen !== generation) return;
+        onData(message);
+      });
+
+      connection.on('close', () => {
+        clearTimeout(openTimer);
+        clearTimeout(authTimer);
+        if (gen !== generation) return;
+        authenticated = false;
+        conn = null;
+        setLive(false);
+        setStatus('off', 'Connexion perdue');
+        showOverlay('lost', {
+          spinner: true,
+          title: 'Connexion perdue',
+          text: 'Nouvelle tentative dans un instant…',
+          hint: 'Vérifiez que l’onglet miaw.tv est toujours ouvert.'
+        });
+        scheduleReconnect(gen, 1500);
+      });
+
+      connection.on('error', () => {
+        if (gen !== generation) return;
+        scheduleReconnect(gen, 2000);
+      });
+    });
+
+    instance.on('disconnected', () => {
+      if (gen !== generation) return;
+      if (!instance.destroyed) {
+        try {
+          instance.reconnect();
+        } catch {
+          scheduleReconnect(gen, 3000);
+        }
+      }
+    });
+
+    instance.on('error', (error) => {
+      if (gen !== generation) return;
+      const type = error && error.type;
+      if (type === 'peer-unavailable') {
+        setStatus('wait', 'En attente du Chromebook');
+        showOverlay('waiting', {
+          spinner: true,
+          title: 'Chromebook introuvable',
+          text: 'Vérifiez que miaw.tv est ouvert et que le QR code est à jour.',
+          hint: 'Si vous avez régénéré le code, scannez le nouveau QR.'
+        });
+      } else if (type === 'network' || type === 'server-error' || type === 'socket-error') {
+        setStatus('wait', 'Serveur de signalisation…');
+        showOverlay('waiting', {
+          spinner: true,
+          title: 'Connexion au serveur…',
+          text: 'Le serveur public PeerJS met un peu de temps à répondre.',
+          hint: 'La télécommande réessaie automatiquement.'
+        });
+      }
+      scheduleReconnect(gen, 2500);
+    });
+  }
+
+  // ----- Lecture -----------------------------------------------------------
+  playBtn.addEventListener('click', () => {
+    if (!state) {
+      command('toggle');
+      return;
+    }
+    state.paused = !state.paused;
+    receivedAt = performance.now();
+    render();
+    command('toggle');
+  });
+
+  document.querySelectorAll('[data-seek]').forEach((button) => {
+    button.addEventListener('click', () => {
+      command('seek', Number(button.dataset.seek));
+    });
+  });
+
+  muteBtn.addEventListener('click', () => {
+    if (state) {
+      state.muted = !state.muted;
+      render();
+    }
+    command('mute');
+  });
+
+  seek.addEventListener('pointerdown', () => {
+    draggingSeek = true;
+  });
+  seek.addEventListener('input', () => {
+    draggingSeek = true;
+    curEl.textContent = fmt(Number(seek.value));
+    setRangeFill(seek);
+  });
+  function commitSeek() {
+    if (!draggingSeek) return;
+    draggingSeek = false;
+    const value = Number(seek.value);
+    if (Number.isFinite(value)) command('seekTo', value);
+    setRangeFill(seek);
+  }
+  seek.addEventListener('change', commitSeek);
+  seek.addEventListener('pointerup', commitSeek);
+  seek.addEventListener('pointercancel', () => {
+    draggingSeek = false;
+  });
+
+  vol.addEventListener('pointerdown', () => {
+    draggingVolume = true;
+  });
+  vol.addEventListener('input', () => {
+    draggingVolume = true;
+    const value = Number(vol.value) / 100;
+    volLabel.textContent = Math.round(value * 100) + ' %';
+    setRangeFill(vol);
+    const now = performance.now();
+    if (now - lastVolumeSent > 90) {
+      lastVolumeSent = now;
+      command('volume', value);
+    }
+  });
+  function commitVolume() {
+    if (!draggingVolume) return;
+    draggingVolume = false;
+    command('volume', Number(vol.value) / 100);
+    setRangeFill(vol);
+  }
+  vol.addEventListener('change', commitVolume);
+  vol.addEventListener('pointerup', commitVolume);
+  vol.addEventListener('pointercancel', () => {
+    draggingVolume = false;
+  });
+
+  rateBtn.addEventListener('click', () => {
+    const current = Number(state && state.rate) || 1;
+    const index = RATES.findIndex((rate) => Math.abs(rate - current) < 0.001);
+    const next = RATES[(index + 1) % RATES.length] || 1;
+    if (state) state.rate = next;
+    rateLabel.textContent = next + '×';
+    command('rate', next);
+  });
+
+  fsBtn.addEventListener('click', () => {
+    command('fs');
+  });
+
+  retryBtn.addEventListener('click', () => {
+    if (pair) connect();
+  });
+
+  // ----- Boucle d'affichage ------------------------------------------------
+  setInterval(() => {
+    render();
+    // Canal WebRTC silencieusement mort (fermeture brutale de l'onglet,
+    // mise en veille du réseau…) : aucun message depuis 12 s → on relance.
+    if (
+      authenticated &&
+      lastMessageAt &&
+      performance.now() - lastMessageAt > 12000
+    ) {
+      lastMessageAt = performance.now();
+      connect();
+    }
+  }, 400);
+
+  // ----- Cycle de vie ------------------------------------------------------
+  const wakeLock = () => {
+    if (navigator.wakeLock) {
+      navigator.wakeLock.request('screen').catch(() => {});
+    }
+  };
+  wakeLock();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    wakeLock();
+    if (pair && !authenticated && !retryTimer) connect();
+  });
+
+  window.addEventListener('pagehide', () => {
+    destroyPeer();
+  });
+
+  parsePair();
+  if (pair) {
+    setStatus('wait', 'Connexion…');
+  } else {
+    showOverlay('setup', {
+      spinner: false,
+      icon: ICON.link,
+      title: 'Appairez votre télécommande',
+      text: 'Ouvrez miaw.tv sur le Chromebook, cliquez sur le bouton vert MIAW Remote, puis scannez le QR code.',
+      hint: 'Aucune application à installer, aucun compte.'
+    });
+    setStatus('off', 'Non appairée');
+  }
+  render();
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIAW Remote — faux lecteur</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;background:#05080a;color:#fafbfb;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:32px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  p{margin:0 0 20px;color:rgba(250,251,251,.6);font-size:13px}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(199,243,107,.1);border:1px solid rgba(199,243,107,.2);color:#c7f36b;font-size:12px;font-weight:600;margin-bottom:20px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#e8b04a}
+  .dot.ok{background:#39d98a}
+  button{height:40px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(250,251,251,.12);background:rgba(250,251,251,.06);color:#fafbfb;font:inherit;font-weight:600;font-size:13px;cursor:pointer;margin:0 6px 6px 0}
+  button:hover{background:rgba(250,251,251,.1)}
+  .primary{background:#c7f36b;color:#141b0b;border-color:transparent}
+  .state{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:20px 0}
+  .cell{padding:12px;border-radius:12px;background:#0c1112;border:1px solid rgba(250,251,251,.09)}
+  .cell b{display:block;font-size:11px;letter-spacing:.08em;color:rgba(250,251,251,.45);text-transform:uppercase;margin-bottom:4px}
+  .cell span{font-size:18px;font-variant-numeric:tabular-nums}
+  pre{background:#0a0e0f;border:1px solid rgba(250,251,251,.09);border-radius:12px;padding:14px;font-size:12px;color:rgba(250,251,251,.75);max-height:260px;overflow:auto;white-space:pre-wrap}
+  code{color:#c7f36b}
+</style>
+</head>
+<body>
+<main>
+  <h1>Faux lecteur MIAW</h1>
+  <p>Cette page simule le Chromebook : elle héberge un pair PeerJS, authentifie la télécommande et répond aux commandes. Aucune extension n’est nécessaire.</p>
+  <div class="badge"><span class="dot" id="dot"></span><span id="linkState">En attente de la télécommande…</span></div>
+
+  <div class="state">
+    <div class="cell"><b>Titre</b><span id="title">Interstellar</span></div>
+    <div class="cell"><b>Position</b><span id="time">0:00</span></div>
+    <div class="cell"><b>Durée</b><span id="dur">2:49:00</span></div>
+    <div class="cell"><b>Lecture</b><span id="paused">pause</span></div>
+    <div class="cell"><b>Volume</b><span id="volume">80 %</span></div>
+    <div class="cell"><b>Vitesse</b><span id="rate">1×</span></div>
+  </div>
+
+  <div>
+    <button class="primary" id="copy">Copier le lien de la télécommande</button>
+    <button id="open">Ouvrir la télécommande</button>
+  </div>
+  <p style="margin-top:18px">Lien : <code id="link">—</code></p>
+
+  <h1 style="font-size:14px;margin-top:26px">Journal</h1>
+  <pre id="log"></pre>
+</main>
+
+<script src="../peerjs.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const logEl = $('log');
+  const DURATION = 10144;
+
+  function log(message) {
+    const stamp = new Date().toLocaleTimeString('fr-FR');
+    logEl.textContent = '[' + stamp + '] ' + message + '\n' + logEl.textContent;
+  }
+
+  const hash = location.hash.slice(1);
+  const [id, token] = hash.split('.');
+  if (!id || !token) {
+    $('linkState').textContent = 'Ajoutez #<id>.<token> à l’URL';
+    log('Hash manquant : ouvrez cette page avec #miaw-…<token>.');
+    return;
+  }
+
+  const remoteBase = location.href.split('#')[0].replace(/mock-host\.html$/, 'index.html');
+  const link = remoteBase + '#' + id + '.' + token;
+  $('link').textContent = link;
+
+  const state = {
+    title: 'Interstellar',
+    host: 'miaw.tv (simulé)',
+    paused: false,
+    time: 0,
+    duration: DURATION,
+    volume: 0.8,
+    muted: false,
+    rate: 1
+  };
+  let conn = null;
+  let timer = null;
+
+  function render() {
+    $('time').textContent = fmt(state.time);
+    $('dur').textContent = fmt(state.duration);
+    $('paused').textContent = state.paused ? 'pause' : 'lecture';
+    $('volume').textContent = state.muted ? 'muet' : Math.round(state.volume * 100) + ' %';
+    $('rate').textContent = state.rate + '×';
+    $('title').textContent = state.title;
+  }
+
+  function fmt(seconds) {
+    const total = Math.floor(Math.max(0, seconds));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') : m + ':' + String(s).padStart(2, '0');
+  }
+
+  function push() {
+    if (!conn || !conn.open) return;
+    conn.send({
+      type: 'state',
+      state: { ...state, at: Date.now() }
+    });
+  }
+
+  function tick() {
+    if (!state.paused) {
+      state.time = Math.min(state.duration, state.time + 0.5 * state.rate);
+    }
+    render();
+    push();
+  }
+
+  timer = setInterval(tick, 500);
+
+  const peer = new Peer(id);
+  peer.on('open', () => log('Pair prêt : ' + id));
+
+  peer.on('connection', (connection) => {
+    log('Connexion brute reçue, attente du jeton…');
+    let authed = false;
+    connection.on('data', (message) => {
+      if (!authed) {
+        if (message && message.type === 'hello' && message.token === token) {
+          authed = true;
+          conn = connection;
+          $('dot').classList.add('ok');
+          $('linkState').textContent = 'Télécommande connectée';
+          log('Jeton valide, télécommande authentifiée.');
+          connection.send({ type: 'welcome', ok: true });
+          push();
+        } else {
+          log('Jeton invalide : connexion fermée.');
+          connection.close();
+        }
+        return;
+      }
+
+      if (message.type === 'ping') {
+        connection.send({ type: 'pong', ts: message.ts });
+        return;
+      }
+      if (message.type !== 'cmd') return;
+
+      log('Commande : ' + message.name + (message.value !== undefined ? ' → ' + message.value : ''));
+      const value = Number(message.value);
+      switch (message.name) {
+        case 'toggle':
+          state.paused = !state.paused;
+          break;
+        case 'play':
+          state.paused = false;
+          break;
+        case 'pause':
+          state.paused = true;
+          break;
+        case 'seek':
+          state.time = Math.min(state.duration, Math.max(0, state.time + (Number.isFinite(value) ? value : 0)));
+          break;
+        case 'seekTo':
+          if (Number.isFinite(value)) state.time = Math.min(state.duration, Math.max(0, value));
+          break;
+        case 'volume':
+          if (Number.isFinite(value)) {
+            state.volume = Math.min(1, Math.max(0, value));
+            state.muted = false;
+          }
+          break;
+        case 'mute':
+          state.muted = !state.muted;
+          break;
+        case 'rate':
+          if (Number.isFinite(value)) state.rate = value;
+          break;
+        case 'fs':
+          connection.send({ type: 'toast', message: 'Plein écran simulé sur le Chromebook.' });
+          break;
+        default:
+          break;
+      }
+      render();
+      push();
+    });
+
+    connection.on('close', () => {
+      if (conn === connection) {
+        conn = null;
+        $('dot').classList.remove('ok');
+        $('linkState').textContent = 'Télécommande déconnectée';
+        log('Connexion fermée.');
+      }
+    });
+  });
+
+  peer.on('error', (error) => {
+    log('Erreur PeerJS : ' + (error.type || error.message || error));
+  });
+
+  $('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      log('Lien copié.');
+    } catch {
+      log('Copie impossible, sélectionnez le lien à la main.');
+    }
+  });
+  $('open').addEventListener('click', () => window.open(link, '_blank'));
+
+  render();
+  log('En attente de la télécommande sur ' + id);
+})();
+</script>
+</body>
+</html>
