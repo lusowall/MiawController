@@ -24,8 +24,25 @@
     --dim:rgba(250,251,251,.34);
     --accent:#c7f36b;
     --accent-ink:#141b0b;
+    --glow:199,243,107;
     --ok:#39d98a;
     --warn:#e8b04a;
+  }
+  :root[data-theme="rouge"]{
+    --bg:#0a0506;
+    --card:#120a0b;
+    --card-2:#180e10;
+    --accent:#ff6b6b;
+    --accent-ink:#1c0708;
+    --glow:255,107,107;
+  }
+  :root[data-theme="nuit"]{
+    --bg:#050914;
+    --card:#0a101c;
+    --card-2:#0f1728;
+    --accent:#9cc2ff;
+    --accent-ink:#0a1530;
+    --glow:156,194,255;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -35,8 +52,8 @@
     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
     overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;
     background-image:
-      radial-gradient(90% 45% at 50% -8%,rgba(199,243,107,.14),transparent 62%),
-      radial-gradient(60% 30% at 100% 100%,rgba(199,243,107,.05),transparent 70%);
+      radial-gradient(90% 45% at 50% -8%,rgba(var(--glow),.14),transparent 62%),
+      radial-gradient(60% 30% at 100% 100%,rgba(var(--glow),.05),transparent 70%);
   }
   button,input{font:inherit}
   button{color:inherit}
@@ -49,8 +66,8 @@
   .brand{display:flex;align-items:center;gap:9px;min-width:0}
   .logo{
     width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;
-    color:var(--accent);background:rgba(199,243,107,.1);border:1px solid rgba(199,243,107,.18);
-    box-shadow:0 0 24px rgba(199,243,107,.08);
+    color:var(--accent);background:rgba(var(--glow),.1);border:1px solid rgba(var(--glow),.18);
+    box-shadow:0 0 24px rgba(var(--glow),.08);
   }
   .logo svg{width:21px;height:21px}
   .brand-text{display:flex;align-items:baseline;gap:6px;min-width:0}
@@ -68,13 +85,13 @@
   .now{
     position:relative;padding:17px 17px 14px;border:1px solid var(--line);border-radius:23px;
     background:
-      radial-gradient(110% 90% at 0% 0%,rgba(199,243,107,.06),transparent 55%),
+      radial-gradient(110% 90% at 0% 0%,rgba(var(--glow),.06),transparent 55%),
       linear-gradient(180deg,var(--card-2),var(--card));
     box-shadow:0 24px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.035);
     overflow:hidden;
   }
   .eyebrow{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;letter-spacing:.13em;color:var(--dim);text-transform:uppercase}
-  .eyebrow i{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(199,243,107,.7)}
+  .eyebrow i{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(var(--glow),.7)}
   h1{
     margin:9px 0 0;font-size:23px;line-height:1.14;font-weight:650;letter-spacing:-.02em;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:1.2em;
@@ -88,10 +105,10 @@
   .timeline .time:first-child{color:var(--text);font-weight:600}
   .range{--p:0%;-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;padding:0;outline:none;cursor:pointer}
   .range::-webkit-slider-runnable-track{height:5px;border-radius:999px;background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--p),rgba(250,251,251,.15) var(--p),rgba(250,251,251,.15) 100%)}
-  .range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:var(--accent);border:0;box-shadow:0 0 0 4px rgba(199,243,107,.12),0 2px 8px rgba(0,0,0,.5)}
+  .range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:var(--accent);border:0;box-shadow:0 0 0 4px rgba(var(--glow),.12),0 2px 8px rgba(0,0,0,.5)}
   .range::-moz-range-track{height:5px;border-radius:999px;background:rgba(250,251,251,.15)}
   .range::-moz-range-progress{height:5px;border-radius:999px;background:var(--accent)}
-  .range::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(199,243,107,.12)}
+  .range::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(var(--glow),.12)}
   .range:disabled{opacity:.45;cursor:default}
   .controls{display:flex;align-items:center;gap:8px}
   .skip{
@@ -106,7 +123,7 @@
   .play{
     flex:none;width:76px;height:76px;border-radius:50%;border:0;display:grid;place-items:center;
     background:var(--accent);color:var(--accent-ink);cursor:pointer;
-    box-shadow:0 12px 34px rgba(199,243,107,.22),0 0 0 1px rgba(199,243,107,.18);
+    box-shadow:0 12px 34px rgba(var(--glow),.22),0 0 0 1px rgba(var(--glow),.18);
     transition:transform .12s ease,filter .15s ease;
   }
   .play:hover{filter:brightness(1.05)}
@@ -126,7 +143,8 @@
   body[data-muted="1"] .round .ico-vol{display:none}
   body[data-muted="1"] .round .ico-muted{display:block}
   #volLabel{min-width:42px;text-align:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .secondary{display:grid;grid-template-columns:1fr 1.35fr;gap:8px}
+  .secondary{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:8px}
+  .secondary:has(#sources[hidden]){grid-template-columns:1fr 1.35fr}
   .pill{
     height:48px;border:1px solid var(--line);border-radius:14px;background:rgba(250,251,251,.045);
     color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
@@ -137,6 +155,21 @@
   .pill svg{width:17px;height:17px}
   .pill b{color:var(--text);font-weight:650}
   .pill small{font-size:10px;font-weight:500;color:var(--dim)}
+  .pill[hidden]{display:none}
+  .quick{display:flex;gap:8px}
+  .quick[hidden]{display:none}
+  .quick-btn{
+    flex:1;min-width:0;height:48px;border:1px solid var(--line);border-radius:14px;
+    background:rgba(250,251,251,.045);color:var(--text);display:flex;align-items:center;
+    justify-content:center;gap:8px;font-size:12.5px;font-weight:650;cursor:pointer;
+    transition:background .15s ease,transform .1s ease;
+  }
+  .quick-btn[hidden]{display:none}
+  .quick-btn:hover{background:rgba(250,251,251,.08)}
+  .quick-btn:active{transform:scale(.98)}
+  .quick-btn svg{width:18px;height:18px;flex:none}
+  .quick-btn.accent{background:rgba(var(--glow),.12);border-color:rgba(var(--glow),.28);color:var(--accent)}
+  .quick-btn.accent:hover{background:rgba(var(--glow),.18)}
   footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px;color:var(--dim);font-size:9.5px;letter-spacing:.04em;flex:none}
   .foot-left{display:flex;align-items:center;gap:6px;min-width:0}
   .foot-left i{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.75;flex:none}
@@ -154,10 +187,10 @@
   }
   .spinner{
     width:38px;height:38px;margin:0 auto 16px;border-radius:50%;
-    border:2.5px solid rgba(199,243,107,.18);border-top-color:var(--accent);animation:spin 1s linear infinite;
+    border:2.5px solid rgba(var(--glow),.18);border-top-color:var(--accent);animation:spin 1s linear infinite;
   }
   @keyframes spin{to{transform:rotate(360deg)}}
-  .overlay-ico{width:48px;height:48px;margin:0 auto 14px;display:grid;place-items:center;border-radius:15px;background:rgba(199,243,107,.1);color:var(--accent);border:1px solid rgba(199,243,107,.16)}
+  .overlay-ico{width:48px;height:48px;margin:0 auto 14px;display:grid;place-items:center;border-radius:15px;background:rgba(var(--glow),.1);color:var(--accent);border:1px solid rgba(var(--glow),.16)}
   .overlay-ico svg{width:25px;height:25px}
   .overlay h2{margin:0;font-size:19px;letter-spacing:-.015em;font-weight:650}
   .overlay p{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
@@ -170,16 +203,139 @@
   .overlay .tiny{margin:13px 0 0;font-size:10.5px;color:var(--dim);line-height:1.45}
   .toast{
     position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);
-    z-index:60;max-width:calc(100vw - 40px);padding:10px 15px;border-radius:12px;
+    z-index:76;max-width:calc(100vw - 40px);padding:10px 15px;border-radius:12px;
     background:#1a2223;border:1px solid var(--line);color:var(--text);font-size:12px;
     box-shadow:0 16px 40px rgba(0,0,0,.5);text-align:center;line-height:1.4;
   }
   .toast[hidden]{display:none}
+  .sheet{
+    position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(5,8,10,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  }
+  .sheet[hidden]{display:none}
+  .sheet-card{
+    width:100%;max-width:470px;max-height:80dvh;overflow-y:auto;overscroll-behavior:contain;
+    padding:18px 18px max(18px,env(safe-area-inset-bottom));
+    border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;
+    background:linear-gradient(180deg,var(--card-2),var(--card));
+    box-shadow:0 -24px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);
+    animation:sheetUp .22s cubic-bezier(.2,.8,.3,1);
+  }
+  @keyframes sheetUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .sheet-head h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em}
+  .sheet-lead{margin:4px 0 0;font-size:11px;color:var(--dim);line-height:1.4}
+  .sheet-close{
+    height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);
+    background:rgba(250,251,251,.05);color:var(--muted);font-size:11.5px;font-weight:600;
+    cursor:pointer;flex:none;
+  }
+  .sheet-close:hover{background:rgba(250,251,251,.09);color:var(--text)}
+  .sheet-section{margin-top:14px}
+  .sheet-section:first-child{margin-top:0}
+  .sheet-label{display:block;margin-bottom:7px;font-size:9.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{
+    height:38px;padding:0 14px;border-radius:11px;border:1px solid var(--line);
+    background:rgba(250,251,251,.045);color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .seg button:hover{background:rgba(250,251,251,.08);color:var(--text)}
+  .seg button[aria-pressed="true"]{
+    background:var(--accent);border-color:transparent;color:var(--accent-ink);
+    box-shadow:0 6px 20px rgba(var(--glow),.18);
+  }
+  .source-list{display:flex;flex-direction:column;gap:7px}
+  .source-option{
+    display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:9px 12px;
+    border:1px solid var(--line);border-radius:13px;background:rgba(250,251,251,.035);
+    color:var(--text);text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease;
+  }
+  .source-option:hover{background:rgba(250,251,251,.07)}
+  .source-option[data-active="1"]{border-color:rgba(var(--glow),.45);background:rgba(var(--glow),.08)}
+  .source-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+  .source-main b{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .source-main small{font-size:10.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .source-badges{display:flex;align-items:center;gap:5px;flex:none}
+  .badge{
+    height:19px;padding:0 6px;border-radius:6px;border:1px solid var(--line);
+    display:inline-flex;align-items:center;font-size:9px;font-weight:700;letter-spacing:.05em;color:var(--muted);
+  }
+  .badge[data-tone="accent"]{border-color:rgba(var(--glow),.4);color:var(--accent);background:rgba(var(--glow),.08)}
+  .source-check{width:19px;height:19px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
+  .source-check svg{width:12px;height:12px}
+  .source-check[hidden]{display:none}
+  .sheet-empty{margin:6px 0 0;font-size:11.5px;color:var(--dim);line-height:1.45}
+  .sheet-empty[hidden]{display:none}
+  @media (min-width:520px){
+    .sheet{align-items:center;padding:24px}
+    .sheet-card{max-height:min(80dvh,620px);border-bottom:1px solid var(--line);border-radius:24px}
+  }
+  .foot-right{display:flex;align-items:center;gap:10px;flex:none}
+  .help{
+    height:26px;padding:0 10px;border-radius:8px;border:1px solid var(--line);
+    background:rgba(250,251,251,.05);color:var(--muted);font-size:10px;font-weight:700;
+    letter-spacing:.07em;text-transform:uppercase;cursor:pointer;
+  }
+  .help:hover{background:rgba(250,251,251,.09);color:var(--text)}
+  .diag{
+    position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#070b0c,#05080a 42%);
+    padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  }
+  .diag[hidden]{display:none}
+  .diag-head{display:flex;align-items:center;gap:9px;flex:none;padding:2px 0 12px}
+  .diag-head h2{margin:0;flex:1;text-align:center;font-size:16px;font-weight:650;letter-spacing:-.01em}
+  .diag-btn{
+    height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--line);
+    background:rgba(250,251,251,.05);color:var(--muted);font-size:11.5px;font-weight:600;cursor:pointer;flex:none;
+  }
+  .diag-btn:hover{background:rgba(250,251,251,.09);color:var(--text)}
+  .diag-btn:disabled{opacity:.5;cursor:default}
+  .diag-body{flex:1;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:470px;margin:0 auto;padding-bottom:6px}
+  .diag-lead{margin:0 0 10px;font-size:11px;color:var(--dim);line-height:1.45}
+  .checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .check{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(250,251,251,.03)}
+  .check .num{
+    width:21px;height:21px;flex:none;border-radius:50%;display:grid;place-items:center;
+    font-size:12px;font-weight:700;background:rgba(250,251,251,.08);color:var(--muted);
+  }
+  .check[data-state="ok"] .num{background:rgba(57,217,138,.16);color:var(--ok)}
+  .check[data-state="fail"] .num{background:rgba(239,127,112,.16);color:#ef7f70}
+  .check[data-state="warn"] .num{background:rgba(232,176,74,.16);color:var(--warn)}
+  .check[data-state="run"] .num{color:var(--dim);animation:pulse 1.2s ease-in-out infinite}
+  .check-txt{min-width:0;flex:1}
+  .check-txt b{display:block;font-size:12.5px;font-weight:600;line-height:1.3}
+  .check-txt small{display:block;margin-top:2px;font-size:10.5px;line-height:1.45;color:var(--dim)}
+  .diag-summary{
+    margin:12px 0 0;padding:11px 13px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(250,251,251,.04);color:var(--muted);font-size:11.5px;line-height:1.5;
+  }
+  .diag-summary[data-tone="ok"]{border-color:rgba(57,217,138,.32);background:rgba(57,217,138,.08)}
+  .diag-summary[data-tone="warn"]{border-color:rgba(232,176,74,.32);background:rgba(232,176,74,.08)}
+  .diag-summary[data-tone="fail"]{border-color:rgba(239,127,112,.32);background:rgba(239,127,112,.08)}
+  .diag h3{margin:18px 0 8px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
+  .diag-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+  .diag-list li{display:flex;gap:9px;font-size:11.5px;line-height:1.45;color:var(--muted)}
+  .diag-list .n{
+    flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(var(--glow),.1);color:var(--accent);font-size:10px;font-weight:700;
+  }
+  .diag-list b{color:var(--text);font-weight:600}
+  .diag details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .diag summary{font-size:11px;color:var(--dim);cursor:pointer}
+  .diag pre{
+    margin:9px 0 0;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0a0f10;
+    font:10px/1.5 ui-monospace,Consolas,monospace;color:var(--muted);white-space:pre-wrap;word-break:break-word;
+    user-select:text;-webkit-user-select:text;
+  }
+  .diag-actions{display:flex;gap:8px;margin-top:14px}
+  .diag-actions .diag-btn{flex:1;height:40px}
   body[data-live="0"] .app main{opacity:.62}
   body[data-live="0"] .skip,
   body[data-live="0"] .play,
   body[data-live="0"] .round,
-  body[data-live="0"] .pill{pointer-events:none}
+  body[data-live="0"] .pill,
+  body[data-live="0"] .quick-btn{pointer-events:none}
   @media (max-height:700px){
     .app{gap:11px;padding-top:max(10px,env(safe-area-inset-top))}
     h1{font-size:20px}
@@ -188,6 +344,7 @@
     .play{width:66px;height:66px}
     .skip{height:50px}
     .pill{height:43px}
+    .quick-btn{height:43px}
     .timeline{margin-top:10px}
   }
   @media (prefers-reduced-motion:reduce){
@@ -218,6 +375,17 @@
         <input class="range" id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position dans la vidéo" disabled>
         <span class="time end" id="dur">0:00</span>
       </div>
+    </section>
+
+    <section class="quick" id="quick" aria-label="Raccourcis" hidden>
+      <button class="quick-btn accent" id="skipIntro" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7 5 12l6 5z" fill="currentColor" stroke="none"/><path d="M19 7l-6 5 6 5z" fill="currentColor" stroke="none"/></svg>
+        <span>Ignorer l’intro</span>
+      </button>
+      <button class="quick-btn" id="nextEp" type="button" hidden>
+        <span>Épisode suivant</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14l10-7z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></svg>
+      </button>
     </section>
 
     <section class="controls" aria-label="Contrôles de lecture">
@@ -254,6 +422,7 @@
 
     <section class="secondary">
       <button class="pill" id="rate" type="button" aria-label="Changer la vitesse de lecture"><b id="rateLabel">1×</b><small>Vitesse</small></button>
+      <button class="pill" id="sources" type="button" aria-label="Changer de version ou de lecteur" hidden><b id="sourcesLabel">Sources</b><small>Sources</small></button>
       <button class="pill" id="fs" type="button" aria-label="Plein écran sur le Chromebook">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4"/></svg>
         Plein écran
@@ -263,8 +432,68 @@
 
   <footer>
     <div class="foot-left"><i></i><span id="linkState">Connexion sécurisée</span></div>
-    <span id="rtt">P2P</span>
+    <div class="foot-right">
+      <button class="help" id="panel" type="button" title="Afficher ou masquer le bouton MIAW sur les pages miaw.tv">Widget</button>
+      <button class="help" id="help" type="button">Aide</button>
+      <span id="rtt">P2P</span>
+    </div>
   </footer>
+</div>
+
+<div class="diag" id="diag" role="dialog" aria-modal="true" aria-labelledby="diagTitle" hidden>
+  <div class="diag-head">
+    <button class="diag-btn" id="diagClose" type="button">Retour</button>
+    <h2 id="diagTitle">Diagnostic</h2>
+    <button class="diag-btn" id="diagRun" type="button">Relancer</button>
+  </div>
+  <div class="diag-body">
+    <p class="diag-lead" id="diagLead">Vérification des conditions de connexion…</p>
+    <ol class="checks" id="diagChecks"></ol>
+    <div class="diag-summary" id="diagSummary" data-tone="wait">Vérifications en cours…</div>
+
+    <h3>Comment ça marche</h3>
+    <ol class="diag-list">
+      <li><span class="n">1</span><span>Le téléphone et l'ordinateur doivent être sur le <b>même Wi-Fi</b>. Aucun serveur relais n'est utilisé : hors réseau local, certains routeurs bloquent la connexion directe.</span></li>
+      <li><span class="n">2</span><span>Sur l'ordinateur : <b>Chrome à jour</b>, l'extension <b>MIAW Remote</b> activée, et un onglet <b>miaw.tv</b> ouvert avec un film lancé.</span></li>
+      <li><span class="n">3</span><span>Cliquez sur le bouton vert <b>MIAW</b> en bas de miaw.tv, puis scannez le <b>QR code</b>. Le lien contient un code d'appairage secret.</span></li>
+      <li><span class="n">4</span><span>Cette page doit être ouverte en <b>HTTPS</b>. Ne partagez jamais le lien complet : il donne le contrôle du lecteur.</span></li>
+    </ol>
+
+    <details>
+      <summary>Détails techniques</summary>
+      <pre id="diagDetails"></pre>
+    </details>
+
+    <div class="diag-actions">
+      <button class="diag-btn" id="diagCopy" type="button">Copier le rapport</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sourcesSheet" role="dialog" aria-modal="true" aria-labelledby="sourcesTitle" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div>
+        <h2 id="sourcesTitle">Sources</h2>
+        <p class="sheet-lead">Changer la version ou le lecteur sans quitter la télécommande.</p>
+      </div>
+      <button class="sheet-close" id="sourcesClose" type="button">Fermer</button>
+    </div>
+    <div id="sourcesBody"></div>
+  </div>
+</div>
+
+<div class="sheet" id="panelSheet" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div>
+        <h2 id="panelTitle">Bouton sur miaw.tv</h2>
+        <p class="sheet-lead">Le raccourci MIAW affiché sur les pages de film et de série. Il disparaît automatiquement en plein écran.</p>
+      </div>
+      <button class="sheet-close" id="panelClose" type="button">Fermer</button>
+    </div>
+    <div id="panelBody"></div>
+  </div>
 </div>
 
 <div class="overlay" id="overlay" role="status" aria-live="polite">
@@ -301,6 +530,18 @@
   const rateBtn = $('rate');
   const rateLabel = $('rateLabel');
   const fsBtn = $('fs');
+  const quick = $('quick');
+  const skipIntroBtn = $('skipIntro');
+  const nextEpBtn = $('nextEp');
+  const sourcesBtn = $('sources');
+  const sourcesLabel = $('sourcesLabel');
+  const sourcesSheet = $('sourcesSheet');
+  const sourcesBody = $('sourcesBody');
+  const sourcesCloseBtn = $('sourcesClose');
+  const panelBtn = $('panel');
+  const panelSheet = $('panelSheet');
+  const panelBody = $('panelBody');
+  const panelCloseBtn = $('panelClose');
   const overlay = $('overlay');
   const overlayTitle = $('overlayTitle');
   const overlayText = $('overlayText');
@@ -311,9 +552,38 @@
   const toastEl = $('toast');
   const linkState = $('linkState');
   const rttEl = $('rtt');
+  const helpBtn = $('help');
+  const diag = $('diag');
+  const diagChecks = $('diagChecks');
+  const diagSummary = $('diagSummary');
+  const diagLead = $('diagLead');
+  const diagDetails = $('diagDetails');
+  const diagRunBtn = $('diagRun');
+  const diagCloseBtn = $('diagClose');
+  const diagCopyBtn = $('diagCopy');
 
   const RATES = [0.75, 1, 1.25, 1.5, 2];
   const STORAGE_KEY = 'miaw.remote.pair.v2';
+  const THEME_KEY = 'miaw.remote.theme';
+  const PANEL_MODE_KEY = 'miaw.remote.panelMode';
+  const PANEL_MODES = [
+    {
+      value: 'normal',
+      label: 'Normal',
+      hint: 'Bouton visible sur les pages de film et de série.'
+    },
+    {
+      value: 'mini',
+      label: 'Mini',
+      hint: 'Un bouton discret, plus petit et translucide.'
+    },
+    {
+      value: 'hidden',
+      label: 'Masqué',
+      hint: 'Aucun bouton sur la page miaw.tv.'
+    }
+  ];
+  const THEMES = ['miaw', 'rouge', 'nuit'];
   const PEER_CONFIG = {
     config: {
       iceServers: [
@@ -346,6 +616,26 @@
   let lastVolumeSent = 0;
   let toastTimer = null;
   let overlayMode = '';
+  let sourcesSheetOpen = false;
+  let lastSourcesKey = '';
+  let panelSheetOpen = false;
+  let panelMode = 'normal';
+  try {
+    const savedPanelMode = localStorage.getItem(PANEL_MODE_KEY);
+    if (PANEL_MODES.some((mode) => mode.value === savedPanelMode)) panelMode = savedPanelMode;
+  } catch {
+    /* stockage indisponible */
+  }
+
+  function applyTheme(name) {
+    const theme = THEMES.includes(name) ? name : 'miaw';
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* stockage indisponible */
+    }
+  }
 
   function parsePair() {
     const valid = (value) =>
@@ -460,8 +750,190 @@
     return Math.max(0, time);
   }
 
+  function renderActionButtons() {
+    const ui = (state && state.ui) || {};
+    const skip = !!ui.skipIntro;
+    const next = !!ui.nextEpisode;
+    skipIntroBtn.hidden = !skip;
+    nextEpBtn.hidden = !next;
+    quick.hidden = !skip && !next;
+  }
+
+  function sourcesData() {
+    const ui = (state && state.ui) || {};
+    return {
+      versions: Array.isArray(ui.versions) ? ui.versions : [],
+      sources: Array.isArray(ui.sources) ? ui.sources : []
+    };
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function renderSourcesButton() {
+    const { versions, sources } = sourcesData();
+    const available = versions.length > 0 || sources.length > 0;
+    sourcesBtn.hidden = !available;
+    if (!available) {
+      // Pendant un rechargement de lecteur, on garde la feuille ouverte avec
+      // les derniers choix connus plutôt que de la refermer brutalement.
+      if (!sourcesSheetOpen) lastSourcesKey = '';
+      return;
+    }
+    const activeVersion = versions.find((item) => item.active);
+    const activeSource = sources.find((item) => item.active);
+    sourcesLabel.textContent =
+      (activeVersion && activeVersion.label) ||
+      (activeSource && activeSource.language) ||
+      (sources.length === 1 ? sources[0].name || 'Source' : 'Sources');
+    if (sourcesSheetOpen) renderSourcesSheet();
+  }
+
+  function renderSourcesSheet() {
+    const { versions, sources } = sourcesData();
+    const key = JSON.stringify([versions, sources]);
+    if (key === lastSourcesKey) return;
+    lastSourcesKey = key;
+    sourcesBody.textContent = '';
+
+    if (versions.length) {
+      const section = el('div', 'sheet-section');
+      section.appendChild(el('span', 'sheet-label', 'Version'));
+      const seg = el('div', 'seg');
+      for (const version of versions) {
+        const button = el('button', null, version.label);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', version.active ? 'true' : 'false');
+        button.addEventListener('click', () => command('version', version.label));
+        seg.appendChild(button);
+      }
+      section.appendChild(seg);
+      sourcesBody.appendChild(section);
+    }
+
+    if (sources.length) {
+      const section = el('div', 'sheet-section');
+      section.appendChild(
+        el('span', 'sheet-label', sources.length > 1 ? 'Lecteurs disponibles' : 'Lecteur')
+      );
+      const list = el('div', 'source-list');
+      for (const source of sources) {
+        const button = el('button', 'source-option');
+        button.type = 'button';
+        button.dataset.active = source.active ? '1' : '0';
+        button.setAttribute('aria-pressed', source.active ? 'true' : 'false');
+
+        const main = el('span', 'source-main');
+        main.appendChild(el('b', null, source.name || source.entry));
+        main.appendChild(el('small', null, source.active ? 'En cours' : 'Disponible'));
+        button.appendChild(main);
+
+        const badges = el('span', 'source-badges');
+        if (source.hd) {
+          const hd = el('span', 'badge', 'HD');
+          hd.dataset.tone = 'accent';
+          badges.appendChild(hd);
+        }
+        if (source.language) badges.appendChild(el('span', 'badge', source.language));
+        const check = el('span', 'source-check');
+        check.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+        check.hidden = !source.active;
+        badges.appendChild(check);
+        button.appendChild(badges);
+
+        button.addEventListener('click', () => command('source', source.entry));
+        list.appendChild(button);
+      }
+      section.appendChild(list);
+      sourcesBody.appendChild(section);
+    }
+
+    if (!versions.length && !sources.length) {
+      sourcesBody.appendChild(
+        el('p', 'sheet-empty', 'Aucune source détectée pour cette lecture.')
+      );
+    }
+  }
+
+  function openSources() {
+    if (sourcesBtn.hidden) return;
+    closePanelSheet();
+    sourcesSheetOpen = true;
+    sourcesSheet.hidden = false;
+    lastSourcesKey = '';
+    renderSourcesSheet();
+  }
+
+  function closeSources() {
+    sourcesSheetOpen = false;
+    sourcesSheet.hidden = true;
+    lastSourcesKey = '';
+  }
+
+  function applyPanelMode(value, persist) {
+    if (!PANEL_MODES.some((mode) => mode.value === value)) return;
+    panelMode = value;
+    const current = PANEL_MODES.find((mode) => mode.value === panelMode) || PANEL_MODES[0];
+    panelBtn.title = 'Bouton sur miaw.tv : ' + current.label.toLowerCase();
+    if (persist) {
+      try {
+        localStorage.setItem(PANEL_MODE_KEY, panelMode);
+      } catch {
+        /* stockage indisponible */
+      }
+    }
+    if (panelSheetOpen) renderPanelSheet();
+  }
+
+  function renderPanelSheet() {
+    panelBody.textContent = '';
+    const section = el('div', 'sheet-section');
+    section.appendChild(el('span', 'sheet-label', 'Affichage'));
+    const seg = el('div', 'seg');
+    for (const mode of PANEL_MODES) {
+      const button = el('button', null, mode.label);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', panelMode === mode.value ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        if (!authenticated) {
+          toast('Connectez la télécommande pour modifier ce réglage.');
+          return;
+        }
+        applyPanelMode(mode.value, true);
+        command('panelMode', mode.value);
+      });
+      seg.appendChild(button);
+    }
+    section.appendChild(seg);
+    panelBody.appendChild(section);
+    const current =
+      PANEL_MODES.find((mode) => mode.value === panelMode) || PANEL_MODES[0];
+    panelBody.appendChild(el('p', 'sheet-empty', current.hint));
+  }
+
+  function openPanelSheet() {
+    closeSources();
+    closeDiag();
+    panelSheetOpen = true;
+    panelSheet.hidden = false;
+    renderPanelSheet();
+  }
+
+  function closePanelSheet() {
+    panelSheetOpen = false;
+    panelSheet.hidden = true;
+  }
+
   function render() {
     if (!state) return;
+
+    renderActionButtons();
+    renderSourcesButton();
 
     const paused = !!state.paused;
     document.body.dataset.paused = paused ? '1' : '0';
@@ -554,9 +1026,12 @@
   }
 
   function onState(message) {
+    if (message.panelMode) applyPanelMode(message.panelMode, false);
     if (message.none) {
       state = null;
       receivedAt = performance.now();
+      renderActionButtons();
+      renderSourcesButton();
       setLive(true);
       setStatus('ok', 'Connecté · aucune vidéo');
       showOverlay('waiting-video', {
@@ -590,6 +1065,10 @@
     }
     if (message.type === 'state') {
       onState(message);
+      return;
+    }
+    if (message.type === 'theme' && message.theme) {
+      applyTheme(message.theme);
       return;
     }
     if (message.type === 'pong') {
@@ -801,6 +1280,316 @@
     });
   }
 
+  // ----- Diagnostic --------------------------------------------------------
+  let diagRunning = false;
+  let diagReport = '';
+
+  function addDiagCheck(index, title) {
+    const li = document.createElement('li');
+    li.className = 'check';
+    li.dataset.state = 'run';
+    li.dataset.index = String(index);
+    li.innerHTML =
+      '<span class="num"></span><span class="check-txt"><b></b><small></small></span>';
+    li.querySelector('.num').textContent = String(index);
+    li.querySelector('b').textContent = title;
+    diagChecks.appendChild(li);
+    return li;
+  }
+
+  function setDiagCheck(li, state, detail) {
+    li.dataset.state = state;
+    li.querySelector('.num').textContent =
+      state === 'ok' ? '✓' : state === 'fail' ? '×' : state === 'warn' ? '!' : li.dataset.index;
+    li.querySelector('small').textContent = detail || '';
+  }
+
+  function iceSummary(connection) {
+    const pc = connection && connection.peerConnection;
+    if (!pc || typeof pc.getStats !== 'function') return Promise.resolve(null);
+    return pc
+      .getStats()
+      .then((stats) => {
+        let pair = null;
+        const candidates = new Map();
+        stats.forEach((entry) => {
+          if (entry.type === 'candidate-pair' && entry.state === 'succeeded') {
+            if (!pair || entry.nominated || entry.selected) pair = entry;
+          }
+          if (
+            entry.type === 'local-candidate' ||
+            entry.type === 'remote-candidate' ||
+            entry.type === 'candidate'
+          ) {
+            candidates.set(entry.id, entry);
+          }
+        });
+        if (!pair) return null;
+        const local = candidates.get(pair.localCandidateId) || null;
+        const remote = candidates.get(pair.remoteCandidateId) || null;
+        const address = (candidate) =>
+          (candidate && (candidate.address || candidate.ip || '')) || '';
+        const type = (candidate) =>
+          (candidate && (candidate.candidateType || candidate.type)) || '';
+        const localAddress = address(local);
+        const remoteAddress = address(remote);
+        return {
+          localType: type(local),
+          remoteType: type(remote),
+          localAddress,
+          remoteAddress,
+          relay: type(local) === 'relay' || type(remote) === 'relay',
+          localNetwork:
+            type(local) === 'host' ||
+            type(remote) === 'host' ||
+            /\.local$/i.test(localAddress) ||
+            /\.local$/i.test(remoteAddress)
+        };
+      })
+      .catch(() => null);
+  }
+
+  // Ouvre un pair PeerJS temporaire pour vérifier la signalisation puis la
+  // présence du PC, sans envoyer de hello : la connexion réelle n'est pas
+  // interrompue et l'authentification de la télécommande n'est pas volée.
+  function peerProbe() {
+    return new Promise((resolve) => {
+      let temp = null;
+      let connection = null;
+      let settled = false;
+      let signalOk = false;
+      const done = (result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { if (connection) connection.close(); } catch { /* rien */ }
+        try { if (temp) temp.destroy(); } catch { /* rien */ }
+        resolve(result);
+      };
+      const timer = setTimeout(
+        () => done({ signal: signalOk, host: false, reason: 'timeout' }),
+        9000
+      );
+      try {
+        temp = new Peer(PEER_CONFIG);
+      } catch {
+        done({ signal: false, host: false, reason: 'crash' });
+        return;
+      }
+      temp.on('open', () => {
+        signalOk = true;
+        if (!pair) {
+          done({ signal: true, host: false, reason: 'no-pair' });
+          return;
+        }
+        try {
+          connection = temp.connect(pair.id, {
+            label: 'miaw-remote',
+            reliable: true,
+            serialization: 'json'
+          });
+        } catch {
+          done({ signal: true, host: false, reason: 'connect' });
+          return;
+        }
+        connection.on('open', () => {
+          setTimeout(() => {
+            iceSummary(connection).then((ice) => done({ signal: true, host: true, ice }));
+          }, 500);
+        });
+        connection.on('error', () => done({ signal: true, host: false, reason: 'error' }));
+      });
+      temp.on('error', (error) => {
+        const type = error && error.type;
+        if (type === 'peer-unavailable') {
+          done({ signal: true, host: false, reason: 'unavailable' });
+        } else if (!signalOk) {
+          done({ signal: false, host: false, reason: type || 'error' });
+        }
+      });
+    });
+  }
+
+  async function runDiagnostics() {
+    if (diagRunning) return;
+    diagRunning = true;
+    diagRunBtn.disabled = true;
+    diagChecks.textContent = '';
+    diagSummary.dataset.tone = 'wait';
+    diagSummary.textContent = 'Vérifications en cours…';
+    diagLead.textContent = 'Analyse de la connexion et des conditions…';
+
+    const rows = [];
+    const add = (title) => {
+      const row = addDiagCheck(rows.length + 1, title);
+      rows.push(row);
+      return row;
+    };
+
+    const httpsRow = add('Page servie en HTTPS');
+    const webrtcRow = add('Navigateur compatible WebRTC');
+    const pairRow = add('Télécommande appairée');
+    const signalRow = add("Serveur d'appairage joignable");
+    const hostRow = add('Ordinateur joignable (extension active)');
+    const networkRow = add('Même réseau local (Wi-Fi)');
+    const videoRow = add('Vidéo lancée sur miaw.tv');
+
+    let failures = 0;
+    let warnings = 0;
+
+    if (window.isSecureContext) {
+      setDiagCheck(httpsRow, 'ok', 'Connexion chiffrée : WebRTC est autorisé.');
+    } else {
+      setDiagCheck(httpsRow, 'fail', 'Ouvrez la page en HTTPS (GitHub Pages). WebRTC est bloqué en HTTP.');
+      failures += 1;
+    }
+
+    if (
+      window.RTCPeerConnection &&
+      'createDataChannel' in RTCPeerConnection.prototype
+    ) {
+      setDiagCheck(webrtcRow, 'ok', 'WebRTC et les canaux de données sont disponibles.');
+    } else {
+      setDiagCheck(webrtcRow, 'fail', 'Navigateur trop ancien ou WebRTC désactivé.');
+      failures += 1;
+    }
+
+    if (pair) {
+      setDiagCheck(pairRow, 'ok', "Code d'appairage : " + pair.id.slice(0, 13) + '…');
+    } else {
+      setDiagCheck(pairRow, 'fail', 'Aucun appairage : scannez le QR code affiché sur miaw.tv.');
+      failures += 1;
+    }
+
+    let probe = null;
+    if (typeof Peer === 'undefined') {
+      setDiagCheck(signalRow, 'fail', 'Script PeerJS non chargé : rechargez la page.');
+      failures += 1;
+    } else {
+      setDiagCheck(signalRow, 'run', 'Connexion au serveur public PeerJS…');
+      probe = await peerProbe();
+      if (probe.signal) {
+        setDiagCheck(signalRow, 'ok', 'Serveur PeerJS joignable.');
+      } else {
+        setDiagCheck(signalRow, 'fail', 'Serveur injoignable : vérifiez la connexion Internet du téléphone.');
+        failures += 1;
+      }
+    }
+
+    if (authenticated && conn && conn.open) {
+      setDiagCheck(hostRow, 'ok', 'Connecté au PC par le canal direct.');
+    } else if (!pair) {
+      setDiagCheck(hostRow, 'warn', 'Impossible à tester sans appairage.');
+      warnings += 1;
+    } else if (!probe || !probe.signal) {
+      setDiagCheck(hostRow, 'warn', "Test impossible : le serveur d'appairage est injoignable.");
+      warnings += 1;
+    } else if (probe.host) {
+      setDiagCheck(hostRow, 'ok', 'Le PC répond. Appuyez sur « Réessayer » s’il n’est pas connecté.');
+    } else if (probe.reason === 'unavailable') {
+      setDiagCheck(hostRow, 'fail', 'Extension ou onglet miaw.tv introuvable : ouvrez miaw.tv sur le PC, puis cliquez sur le bouton MIAW.');
+      failures += 1;
+    } else {
+      setDiagCheck(hostRow, 'fail', 'Le PC ne répond pas (délai dépassé). Vérifiez Chrome et miaw.tv sur le PC.');
+      failures += 1;
+    }
+
+    let ice = null;
+    if (authenticated && conn && conn.open) {
+      ice = await iceSummary(conn);
+    } else if (probe && probe.host && probe.ice) {
+      ice = probe.ice;
+    }
+    if (ice) {
+      if (ice.relay) {
+        setDiagCheck(networkRow, 'warn', 'Connexion via un relais TURN (plus lente).');
+        warnings += 1;
+      } else if (ice.localNetwork) {
+        setDiagCheck(networkRow, 'ok', 'Liaison locale détectée (' + ice.localType + ' ↔ ' + ice.remoteType + ') : même réseau probable.');
+      } else {
+        setDiagCheck(networkRow, 'warn', 'Liaison via Internet (' + ice.localType + ' ↔ ' + ice.remoteType + '). Le même Wi-Fi est recommandé.');
+        warnings += 1;
+      }
+    } else {
+      setDiagCheck(networkRow, 'warn', 'Non déterminé : aucune connexion active à analyser.');
+      warnings += 1;
+    }
+
+    if (state) {
+      setDiagCheck(
+        videoRow,
+        'ok',
+        (state.paused ? 'Vidéo détectée (en pause) : ' : 'Lecture en cours : ') +
+          (cleanTitle(state.title) || 'miaw.tv')
+      );
+    } else if (authenticated) {
+      setDiagCheck(videoRow, 'warn', 'Aucune vidéo détectée : lancez un film sur miaw.tv.');
+      warnings += 1;
+    } else {
+      setDiagCheck(videoRow, 'warn', 'En attente de la connexion au PC.');
+      warnings += 1;
+    }
+
+    if (failures) {
+      diagSummary.dataset.tone = 'fail';
+      diagSummary.textContent =
+        failures + (failures > 1 ? ' points bloquants' : ' point bloquant') +
+        '. Corrigez les lignes rouges, puis relancez le test.';
+    } else if (warnings) {
+      diagSummary.dataset.tone = 'warn';
+      diagSummary.textContent =
+        "L'essentiel fonctionne. " + warnings +
+        (warnings > 1 ? ' points à vérifier' : ' point à vérifier') + ' (en orange).';
+    } else {
+      diagSummary.dataset.tone = 'ok';
+      diagSummary.textContent = 'Tout est prêt : la télécommande peut piloter miaw.tv.';
+    }
+
+    const report = {
+      date: new Date().toISOString(),
+      page: location.href,
+      secureContext: window.isSecureContext,
+      theme: document.documentElement.dataset.theme || 'miaw',
+      pair: pair ? pair.id : null,
+      connected: !!(authenticated && conn && conn.open),
+      probe,
+      ice,
+      state: state
+        ? {
+            title: state.title,
+            paused: state.paused,
+            time: Math.round(Number(state.time) || 0),
+            duration: Math.round(Number(state.duration) || 0)
+          }
+        : null,
+      checks: [...diagChecks.children].map(
+        (row) =>
+          row.querySelector('b').textContent + ' — ' + (row.querySelector('small').textContent || '')
+      ),
+      userAgent: navigator.userAgent
+    };
+    diagReport =
+      'MIAW Remote — diagnostic\n' +
+      report.checks.map((line) => '• ' + line).join('\n') +
+      '\n\n' + JSON.stringify(report, null, 2);
+    diagDetails.textContent = JSON.stringify(report, null, 2);
+
+    diagRunning = false;
+    diagRunBtn.disabled = false;
+  }
+
+  function openDiag() {
+    closeSources();
+    closePanelSheet();
+    diag.hidden = false;
+    runDiagnostics();
+  }
+
+  function closeDiag() {
+    diag.hidden = true;
+    diagRunning = false;
+  }
+
   // ----- Lecture -----------------------------------------------------------
   playBtn.addEventListener('click', () => {
     if (!state) {
@@ -887,8 +1676,49 @@
     command('fs');
   });
 
+  skipIntroBtn.addEventListener('click', () => {
+    command('skipIntro');
+  });
+
+  nextEpBtn.addEventListener('click', () => {
+    command('next');
+  });
+
+  sourcesBtn.addEventListener('click', openSources);
+  sourcesCloseBtn.addEventListener('click', closeSources);
+  sourcesSheet.addEventListener('click', (event) => {
+    if (event.target === sourcesSheet) closeSources();
+  });
+
+  panelBtn.addEventListener('click', openPanelSheet);
+  panelCloseBtn.addEventListener('click', closePanelSheet);
+  panelSheet.addEventListener('click', (event) => {
+    if (event.target === panelSheet) closePanelSheet();
+  });
+
   retryBtn.addEventListener('click', () => {
     if (pair) connect();
+  });
+
+  helpBtn.addEventListener('click', openDiag);
+  diagCloseBtn.addEventListener('click', closeDiag);
+  diagRunBtn.addEventListener('click', runDiagnostics);
+  diagCopyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(diagReport || 'Diagnostic non lancé.');
+      diagCopyBtn.textContent = 'Copié ✓';
+    } catch {
+      diagCopyBtn.textContent = 'Copie impossible';
+    }
+    setTimeout(() => {
+      diagCopyBtn.textContent = 'Copier le rapport';
+    }, 1800);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (sourcesSheetOpen) closeSources();
+    if (panelSheetOpen) closePanelSheet();
+    if (!diag.hidden) closeDiag();
   });
 
   // ----- Boucle d'affichage ------------------------------------------------
@@ -924,6 +1754,13 @@
   });
 
   parsePair();
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (THEMES.includes(savedTheme)) applyTheme(savedTheme);
+  } catch {
+    /* stockage indisponible */
+  }
+  applyPanelMode(panelMode, false);
   if (pair) {
     setStatus('wait', 'Connexion…');
   } else {

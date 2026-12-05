@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sonde MIAW</title>
+<style>
+  body{background:#05080a;color:#fafbfb;font:14px/1.5 ui-monospace,Consolas,monospace;padding:24px;margin:0}
+  h1{font:600 16px system-ui;margin:0 0 12px;color:#c7f36b}
+  pre{white-space:pre-wrap;background:#0b1011;border:1px solid rgba(250,251,251,.12);border-radius:10px;padding:14px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-family:system-ui;font-size:12px}
+  span{padding:4px 10px;border-radius:999px;border:1px solid rgba(250,251,251,.15)}
+  b{color:#c7f36b}
+</style>
+</head>
+<body>
+<h1>Sonde de connexion au pair MIAW</h1>
+<div class="row">
+  <span>peer : <b id="peerState">…</b></span>
+  <span>cible : <b id="target"></b></span>
+  <span>connexion : <b id="connState">…</b></span>
+</div>
+<pre id="log"></pre>
+<script src="../peerjs.min.js"></script>
+<script>
+(() => {
+  const logEl = document.getElementById('log');
+  const params = new URLSearchParams(location.search);
+  const host = params.get('host') || '';
+  const token = params.get('token') || '';
+  document.getElementById('target').textContent = host || '—';
+
+  function log(message) {
+    const line = new Date().toLocaleTimeString('fr-FR') + '.' + String(Date.now() % 1000).padStart(3, '0') + ' ' + message;
+    logEl.textContent = line + '\n' + logEl.textContent;
+    console.log('[probe] ' + message);
+  }
+
+  const peerState = document.getElementById('peerState');
+  const connState = document.getElementById('connState');
+
+  if (!host) {
+    log('Paramètres manquants : ?host=miaw-…&token=…');
+    return;
+  }
+
+  const started = performance.now();
+  const p = new Peer();
+  let conn = null;
+  let authed = false;
+
+  p.on('open', (id) => {
+    peerState.textContent = id;
+    log('peer open id=' + id + ' en ' + Math.round(performance.now() - started) + ' ms');
+    try {
+      conn = p.connect(host, { label: 'miaw-remote', reliable: true, serialization: 'json' });
+    } catch (error) {
+      log('connect() a jeté : ' + error);
+      return;
+    }
+    connState.textContent = 'ouverture…';
+
+    conn.on('open', () => {
+      connState.textContent = 'ouverte';
+      log('connexion ouverte vers ' + host + ' — envoi du hello');
+      try {
+        conn.send({ type: 'hello', token });
+      } catch (error) {
+        log('send hello a jeté : ' + error);
+      }
+    });
+    conn.on('data', (message) => {
+      log('reçu : ' + JSON.stringify(message).slice(0, 300));
+      if (message && message.type === 'welcome') authed = true;
+    });
+    conn.on('close', () => {
+      connState.textContent = 'fermée';
+      log('connexion fermée (authed=' + authed + ')');
+    });
+    conn.on('error', (error) => {
+      log('erreur connexion : ' + (error && (error.type || error.message || error)));
+    });
+  });
+
+  p.on('error', (error) => {
+    log('erreur peer : ' + (error && (error.type || error.message || error)));
+  });
+  p.on('disconnected', () => {
+    log('peer disconnected (tentative de reconnexion)');
+    try { p.reconnect(); } catch {}
+  });
+
+  setInterval(() => {
+    if (!p.open) {
+      peerState.textContent = p.disconnected ? 'déconnecté du serveur' : 'connexion…';
+    }
+    if (conn) connState.textContent = conn.open ? (authed ? 'authentifiée' : 'ouverte (sans welcome)') : 'fermée';
+    log('état : peer.open=' + p.open + ' conn=' + (conn ? conn.open : '—') + ' authed=' + authed);
+  }, 3000);
+
+  p.on('open', () => { /* déjà loggé */ });
+  window.addEventListener('load', () => log('sonde chargée, démarrage PeerJS'));
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 /* Service worker : orchestration entre l'onglet miaw.tv, le document offscreen
    (WebRTC) et le popup / le panneau injecté. */
-/* global getPair, getRemoteUrl, setRemoteUrl, buildRemoteLink, normalizeRemoteUrl */
+/* global getPair, getRemoteUrl, setRemoteUrl, getTheme, setTheme, buildRemoteLink, normalizeRemoteUrl */
 
 importScripts('pair.js');
 
@@ -10,7 +10,19 @@ const OFFSCREEN_URL = 'offscreen.html';
 let creatingOffscreen = null;
 let lastState = null;
 let peerConnected = false;
+let hostReady = false;
 let lastActivityAt = 0;
+
+const PANEL_MODES = new Set(['normal', 'mini', 'hidden']);
+
+async function getPanelMode() {
+  try {
+    const { panelMode } = await chrome.storage.local.get('panelMode');
+    return PANEL_MODES.has(panelMode) ? panelMode : 'normal';
+  } catch {
+    return 'normal';
+  }
+}
 
 async function hasOffscreen() {
   try {
@@ -67,6 +79,13 @@ async function tellPanels(message) {
   );
 }
 
+async function tellTab(tabId, message) {
+  if (!tabId) return;
+  await chrome.tabs
+    .sendMessage(tabId, message, { frameId: 0 })
+    .catch(() => {});
+}
+
 async function reportAllFrames() {
   const tabs = await miawTabs();
   await Promise.all(
@@ -86,18 +105,23 @@ async function toggleFullscreen(tabId) {
   if (!tabId) return;
   try {
     const tab = await chrome.tabs.get(tabId);
+    // Ramène l'onglet du lecteur au premier plan avant de basculer la fenêtre.
+    await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
     const win = await chrome.windows.get(tab.windowId);
+    const entering = win.state !== 'fullscreen';
     if (win.state === 'fullscreen') {
       const { prevWindowState } = await chrome.storage.session.get('prevWindowState');
       await chrome.windows.update(win.id, {
-        state: prevWindowState === 'normal' ? 'normal' : 'maximized'
+        state: prevWindowState === 'normal' ? 'normal' : 'maximized',
+        focused: true
       });
     } else {
       await chrome.storage.session.set({
         prevWindowState: win.state === 'minimized' ? 'normal' : win.state
       });
-      await chrome.windows.update(win.id, { state: 'fullscreen' });
+      await chrome.windows.update(win.id, { state: 'fullscreen', focused: true });
     }
+    await tellTab(tab.id, { type: 'immersive', active: entering });
   } catch (error) {
     console.warn('[miaw remote] plein écran:', error);
   }
@@ -109,21 +133,36 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       case 'pair': {
         const pair = await getPair();
         const url = await getRemoteUrl();
+        const theme = await getTheme();
+        const panelMode = await getPanelMode();
         await ensureOffscreen();
         sendResponse({
           ok: true,
           pair,
           url,
+          theme,
+          panelMode,
           connected: peerConnected,
+          hostReady,
           state: lastState
         });
         break;
       }
 
+      case 'offscreen:hello': {
+        // Le document offscreen n'a pas accès à chrome.storage : il demande
+        // l'appairage au service worker.
+        const pair = await getPair();
+        const theme = await getTheme();
+        const panelMode = await getPanelMode();
+        sendResponse({ ok: true, pair, theme, panelMode });
+        return;
+      }
+
       case 'regenerate': {
         const pair = await getPair(true);
         await ensureOffscreen();
-        await tellExtension({ type: 'offscreen:restart' });
+        await tellExtension({ type: 'offscreen:pair', pair });
         await tellPanels({ type: 'pair', pair });
         await tellExtension({ type: 'panel:pair', pair });
         sendResponse({ ok: true, pair });
@@ -142,10 +181,44 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         break;
       }
 
+      case 'setTheme': {
+        const theme = await setTheme(message.theme);
+        await tellExtension({ type: 'offscreen:theme', theme });
+        await tellPanels({ type: 'theme', theme });
+        await tellExtension({ type: 'panel:theme', theme });
+        sendResponse({ ok: true, theme });
+        break;
+      }
+
+      case 'panelMode': {
+        const value = PANEL_MODES.has(message.value) ? message.value : 'normal';
+        await chrome.storage.local.set({ panelMode: value });
+        await tellPanels({ type: 'panelMode', value });
+        await tellExtension({ type: 'offscreen:panelMode', value });
+        sendResponse({ ok: true, value });
+        break;
+      }
+
+      case 'cinema': {
+        // Le mode cinéma agrandit la vidéo sans passer par la Fullscreen API :
+        // on masque le raccourci pour ne pas recouvrir les contrôles.
+        if (sender.tab) {
+          await tellTab(sender.tab.id, { type: 'immersive', active: !!message.active });
+        }
+        break;
+      }
+
+      case 'openHelp': {
+        await chrome.tabs.create({ url: chrome.runtime.getURL('help.html') });
+        sendResponse({ ok: true });
+        break;
+      }
+
       case 'status': {
         sendResponse({
           ok: true,
           connected: peerConnected,
+          hostReady,
           state: lastState
         });
         break;
@@ -191,19 +264,32 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         break;
       }
 
+      case 'peer:host': {
+        hostReady = !!message.ready;
+        await tellPanels({ type: 'host', ready: hostReady });
+        await tellExtension({ type: 'panel:host', ready: hostReady });
+        break;
+      }
+
+      case 'peer:need-pair': {
+        // L'ID d'appairage est déjà pris sur la signalisation publique.
+        const pair = await getPair(true);
+        await tellPanels({ type: 'pair', pair });
+        await tellExtension({ type: 'panel:pair', pair });
+        await tellExtension({ type: 'offscreen:pair', pair });
+        break;
+      }
+
       case 'pairChanged': {
         if (message.pair) {
           await tellPanels({ type: 'pair', pair: message.pair });
           await tellExtension({ type: 'panel:pair', pair: message.pair });
+          await tellExtension({ type: 'offscreen:pair', pair: message.pair });
         }
         break;
       }
 
       case 'cmd': {
-        if (message.name === 'fs') {
-          await toggleFullscreen(message.tabId);
-          break;
-        }
         if (!message.tabId) break;
         const options = Number.isInteger(message.frameId)
           ? { frameId: message.frameId }
@@ -215,6 +301,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             options
           )
           .catch(() => {});
+        break;
+      }
+
+      case 'windowState': {
+        // Le content script ne voit pas l'état de la fenêtre Chrome : on lui
+        // répond ici pour qu'il masque son bouton en plein écran (F11 inclus).
+        let fullscreen = false;
+        if (sender.tab) {
+          try {
+            const win = await chrome.windows.get(sender.tab.windowId);
+            fullscreen = win.state === 'fullscreen';
+          } catch {
+            /* fenêtre fermée entre-temps */
+          }
+        }
+        sendResponse({ ok: true, fullscreen });
+        break;
+      }
+
+      case 'windowFs': {
+        // Le message peut venir d'un content script (sender.tab) ou du document
+        // offscreen, qui doit alors fournir l'onglet cible.
+        const tabId = message.tabId || (sender.tab && sender.tab.id);
+        if (tabId) await toggleFullscreen(tabId);
         break;
       }
 

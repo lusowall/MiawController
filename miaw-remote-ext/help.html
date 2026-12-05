@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIAW Remote — Aide</title>
+<style>
+  body{background:#05080a;color:#fafbfb;font:16px/1.6 "Instrument Sans",system-ui,sans-serif;margin:0;padding:24px}
+  h1{color:#c7f36b;margin-top:0}
+  a{color:#c7f36b;text-decoration:underline}
+  code{background:rgba(250,251,251,.1);padding:2px 6px;border-radius:4px;font-family:ui-monospace,Consolas,monospace}
+  .box{border:1px solid rgba(250,251,251,.12);border-radius:12px;padding:16px;margin:16px 0;background:#0b1011}
+  b{color:#c7f36b}
+</style>
+</head>
+<body>
+<h1>MIAW Remote — Aide &amp; diagnostic</h1>
+<p>Cette page vérifie que votre téléphone peut piloter le lecteur <b>miaw.tv</b> sur votre ordinateur.</p>
+
+<div class="box">
+  <b>Conditions pour que cela fonctionne :</b>
+  <ol>
+    <li>Téléphone et ordinateur sur le <b>même réseau Wi-Fi</b>.</li>
+    <li>Chrome à jour sur l'ordinateur, avec l'extension <b>MIAW Remote</b> installée et activée.</li>
+    <li>Un onglet <b>miaw.tv</b> ouvert sur l'ordinateur avec un film ou un épisode en lecture.</li>
+    <li>Cliquer sur le bouton vert <b>MIAW</b> en bas de miaw.tv et scanner le QR code avec le téléphone.</li>
+    <li>Cette page doit être ouverte en <b>HTTPS</b> (GitHub Pages ou Netlify).</li>
+  </ol>
+</div>
+
+<div class="box">
+  <b>Réglages utiles :</b>
+  <ul>
+    <li>L'adresse de la page télécommande (par défaut : <code>https://lusowall.github.io/MiawController/</code>).</li>
+    <li>Le thème de la télécommande : <b>Miaw</b> (vert), <b>Rouge</b>, <b>Nuit Étoilée</b> (bleu foncé).</li>
+    <li>Le plein écran agrandit la vidéo (ou passe la fenêtre Chrome en plein écran).</li>
+  </ul>
+</div>
+
+<script>
+(() => {
+  const btn = document.createElement('button');
+  btn.textContent = 'Ouvrir le diagnostic sur la page télécommande';
+  btn.style.cssText = 'margin-top:16px;padding:10px 16px;border:1px solid #c7f36b;border-radius:8px;background:transparent;color:#c7f36b;cursor:pointer;font:inherit';
+  document.body.appendChild(btn);
+  btn.addEventListener('click', async () => {
+    const { mrUrl } = await chrome.storage.local.get('mrUrl');
+    const url = (mrUrl || 'https://lusowall.github.io/MiawController/').replace(/\/$/, '') + '?debug=1';
+    await chrome.tabs.create({ url });
+    window.close();
+  });
+})();
+</script>
+</body>
+</html>

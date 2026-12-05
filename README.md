@@ -86,7 +86,15 @@ l'onglet est fermé, la télécommande affiche « Chromebook introuvable ».
 - Curseur de position (l'heure avance en douceur entre deux états)
 - Volume et coupure du son
 - Vitesse de lecture : 0,75× → 2×
-- Plein écran : bascule la fenêtre Chrome du Chromebook
+- **Ignorer l’intro** et **Épisode suivant** : boutons affichés uniquement quand le
+  lecteur les propose (le second n’apparaît donc que pour les séries)
+- **Sources** : ouvre une feuille compacte pour changer de version (VF, VOSTFR,
+  VO) et de lecteur sans se lever
+- **Widget** : bouton dans le pied de page pour afficher le raccourci MIAW sur
+  miaw.tv en mode normal, mini ou masqué. Le raccourci ne s’affiche que sur les
+  pages de film/série et disparaît automatiquement en plein écran.
+- Plein écran : la vidéo du lecteur, puis bascule de la fenêtre Chrome du
+  Chromebook en secours
 
 L'écran reste allumé sur le téléphone quand le navigateur le permet
 (Screen Wake Lock), et la page se reconnecte automatiquement après une coupure.
@@ -121,7 +129,8 @@ L'écran reste allumé sur le téléphone quand le navigateur le permet
 - **Un seul lecteur** : la télécommande pilote la plus grosse vidéo en cours de
   lecture (toutes frames et shadow DOM confondus).
 - **Plein écran** : Chrome n'autorise pas une page à passer une autre page en
-  plein écran ; l'extension bascule donc la fenêtre Chrome entière.
+  plein écran sans geste local. L'extension agrandit donc la vidéo du lecteur
+  (mode cinéma) puis bascule la fenêtre Chrome entière en secours.
 - **Ordinateur allumé** : le Chromebook doit rester ouvert, l'onglet miaw.tv
   actif (un onglet en arrière-plan fonctionne, mais peut être ralenti par Chrome).
 - **PeerJS public** : si `0.peerjs.com` est bloqué, la signalisation échoue.
@@ -137,7 +146,7 @@ L'écran reste allumé sur le téléphone quand le navigateur le permet
 | Rien ne se passe au scan | La page doit être en HTTPS ; vérifier que le téléphone a Internet. |
 | « Aucune vidéo détectée » | Lancer la lecture sur miaw.tv, attendre le chargement, recharger la page. |
 | La lecture ne démarre pas | Cliquer une fois sur lecture sur le Chromebook (politique d'autoplay). |
-| Le bouton flottant n'apparaît pas | Recharger l'onglet miaw.tv après avoir installé/rechargé l'extension. |
+| Le bouton flottant n'apparaît pas | Il n'est visible que sur les pages de film/série (pas l'accueil) et se masque en plein écran. Vérifier le réglage **Widget** de la télécommande, puis recharger l'onglet miaw.tv. |
 | Le QR ne se met pas à jour | Cliquer **Nouveau code**, puis rescanner. |
 
 ## Développement et tests

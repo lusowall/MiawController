@@ -6,7 +6,7 @@
   globalThis.__miawRemoteAgent = true;
 
   const MIAW_HOST = /(^|\.)miaw\.tv$/;
-  const PLAYER_HOST = /(^|\.)(staticmoly\.me|fradov\.com|ofbax\.com|dotrab\.com|miwav\.net|vrodaz\.com|tapirov\.com|sadrip\.com|vromov\.com)$/;
+  const PLAYER_HOST = /(^|\.)(staticmoly\.me|fradov\.com|ofbax\.com|dotrab\.com|miwav\.net|vrodaz\.com|tapirov\.com|sadrip\.com|vromov\.com|blinkflux\.lol|uqload\.vc|fxpy\.cc|vidzy\.org|vidzy\.cc|fluxora\.sbs|embedwave\.cc|nxsha\.app|cinesrc\.st|cineflix\.st|vidcore\.org|vidflix\.club|vidprime\.top|moviez\.ac|heiwastream\.fr|aether\.bar|bright67\.online|zxcstream\.xyz)$/;
 
   const hostOf = (value) => {
     try {
@@ -32,6 +32,7 @@
   let hadVideo = false;
   let deepCache = [];
   let deepAt = 0;
+  let lastUiAt = 0;
   const hooked = new WeakSet();
   const EVENTS = [
     'play',
@@ -204,7 +205,297 @@
     video.currentTime = Math.max(0, target);
   }
 
+  // Plein écran du lecteur (et non de l'onglet). Si le navigateur refuse
+  // requestFullscreen (pas de geste utilisateur), on agrandit la vidéo en CSS
+  // et on demande au service worker de passer la fenêtre en plein écran.
+  let cinema = null;
+
+  function exitCinema() {
+    if (!cinema) return false;
+    const { video, style } = cinema;
+    cinema = null;
+    if (style === null) video.removeAttribute('style');
+    else video.setAttribute('style', style);
+    send({ type: 'cinema', active: false });
+    send({ type: 'windowFs' });
+    return true;
+  }
+
+  function enterCinema(video) {
+    cinema = { video, style: video.getAttribute('style') };
+    Object.assign(video.style, {
+      position: 'fixed',
+      inset: '0',
+      width: '100vw',
+      height: '100vh',
+      maxWidth: 'none',
+      maxHeight: 'none',
+      margin: '0',
+      padding: '0',
+      zIndex: '2147483647',
+      background: '#000',
+      objectFit: 'contain'
+    });
+    send({ type: 'cinema', active: true });
+    send({ type: 'windowFs' });
+  }
+
+  function toggleFullscreen(video) {
+    if (exitCinema()) return;
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      return;
+    }
+    const request = video.requestFullscreen || video.webkitRequestFullscreen;
+    if (!request) {
+      enterCinema(video);
+      return;
+    }
+    let result;
+    try {
+      result = request.call(video);
+    } catch {
+      enterCinema(video);
+      return;
+    }
+    Promise.resolve(result).catch(() => enterCinema(video));
+  }
+
+  function isVisible(element) {
+    if (!element || !element.isConnected) return false;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 4 || rect.height < 4) return false;
+    const style = getComputedStyle(element);
+    return (
+      style.visibility !== 'hidden' &&
+      style.display !== 'none' &&
+      Number(style.opacity) !== 0
+    );
+  }
+
+  const SKIP_INTRO_RE =
+    /(passer|sauter|ignorer)\s+(l['’]\s*|le\s+)?(introduction|intro|g[ée]n[ée]rique)|skip\s+(the\s+)?(intro|opening)/i;
+  const NEXT_EPISODE_RE =
+    /^(?:[▶►]\s*)?(?:(?:épisode|episode)\s+suivant|suivant|next\s+episode)\b/i;
+  const EPISODE_CODE_RE = /\bS\d{1,2}\s*E\d{1,3}\b/i;
+
+  function findSkipIntro() {
+    for (const node of document.querySelectorAll('button,a,[role="button"]')) {
+      if (!isVisible(node)) continue;
+      const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
+      const label = (node.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+      if (
+        (text && text.length < 80 && SKIP_INTRO_RE.test(text)) ||
+        (label && label.length < 80 && SKIP_INTRO_RE.test(label))
+      ) {
+        return node;
+      }
+    }
+    return null;
+  }
+
+  function findNextEpisode() {
+    for (const node of document.querySelectorAll(
+      'a[href*="/episode/"],button,[role="button"]'
+    )) {
+      if (!isVisible(node)) continue;
+      const href = node.getAttribute('href') || '';
+      const episodeHref = /\/episode\//.test(href);
+      const label = (node.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+      const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
+
+      for (const candidate of [label, text]) {
+        if (!candidate || candidate.length > 90) continue;
+        if (!NEXT_EPISODE_RE.test(candidate)) continue;
+        // « Épisode suivant · S01E02 » ou « Suivant · S01E02 » côté mobile :
+        // le lien d'épisode ou le code SxxExx évite d'afficher ce bouton sur
+        // un film ou sur un simple « Suivant » de pagination.
+        if (
+          episodeHref ||
+          EPISODE_CODE_RE.test(candidate) ||
+          /(?:épisode|episode)\s+suivant|next\s+episode/i.test(candidate)
+        ) {
+          return node;
+        }
+      }
+    }
+    return null;
+  }
+
+  const clampText = (value, max) =>
+    String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+  // La page /regarder de miaw.tv expose deux sélecteurs :
+  //   [data-testid="player-versions"]  → boutons VF / VOSTFR / VO
+  //   [data-testid="player-list"]      → boutons de lecteurs (data-entry)
+  function versionNodes() {
+    return document.querySelectorAll(
+      '[data-testid="player-versions"] button, [data-testid="player-versions"] [role="radio"]'
+    );
+  }
+
+  function sourceNodes() {
+    return document.querySelectorAll(
+      '[data-testid="player-list"] button[data-entry], [data-testid="player-list"] [data-entry][role="radio"]'
+    );
+  }
+
+  function readVersions() {
+    const out = [];
+    const seen = new Set();
+    for (const node of versionNodes()) {
+      if (!isVisible(node)) continue;
+      const label = clampText(node.getAttribute('aria-label') || node.textContent, 28);
+      if (!label || seen.has(label)) continue;
+      seen.add(label);
+      out.push({
+        label,
+        active:
+          node.getAttribute('aria-checked') === 'true' ||
+          node.getAttribute('aria-pressed') === 'true'
+      });
+    }
+    return out;
+  }
+
+  function readSources() {
+    const out = [];
+    const seen = new Set();
+    for (const node of sourceNodes()) {
+      if (!isVisible(node)) continue;
+      const entry = clampText(node.getAttribute('data-entry'), 120);
+      if (!entry || seen.has(entry)) continue;
+      seen.add(entry);
+      const aria = clampText(node.getAttribute('aria-label'), 90);
+      const text = clampText(node.textContent, 90);
+      const raw = aria || text;
+      const parts = raw.split(/\s+(?:·|•|–|—|-)\s+/).filter(Boolean);
+      const language =
+        parts.find((part) => /^(vf|vo|vostfr|vost|multi|fr|en)$/i.test(part)) || '';
+      let name = parts.length > 1 ? parts[parts.length - 1] : raw;
+      if (language && name.toLowerCase() === language.toLowerCase()) name = raw;
+      out.push({
+        entry,
+        name: clampText(name || raw, 40),
+        language: language ? language.toUpperCase() : '',
+        hd: /\bHD\b/i.test(aria + ' ' + text),
+        active:
+          node.getAttribute('aria-checked') === 'true' ||
+          node.getAttribute('aria-pressed') === 'true'
+      });
+    }
+    return out;
+  }
+
+  function findVersion(value) {
+    const wanted = String(value || '').trim().toLowerCase();
+    if (!wanted) return null;
+    let partial = null;
+    for (const node of versionNodes()) {
+      if (!isVisible(node)) continue;
+      const label = clampText(
+        node.getAttribute('aria-label') || node.textContent,
+        28
+      ).toLowerCase();
+      if (label === wanted) return node;
+      if (!partial && label.includes(wanted)) partial = node;
+    }
+    return partial;
+  }
+
+  function findSource(value) {
+    const wanted = String(value || '').trim();
+    if (!wanted) return null;
+    let partial = null;
+    for (const node of document.querySelectorAll(
+      'button[data-entry], [data-entry][role="radio"]'
+    )) {
+      if (!isVisible(node)) continue;
+      const entry = clampText(node.getAttribute('data-entry'), 120);
+      const label = clampText(node.getAttribute('aria-label') || node.textContent, 90);
+      if (entry === wanted || label === wanted) return node;
+      if (!partial && label.includes(wanted)) partial = node;
+    }
+    return partial;
+  }
+
+  let lastUiKey = '';
+
+  function reportUi(force = false) {
+    let skipIntro = false;
+    let nextEpisode = false;
+    let versions = [];
+    let sources = [];
+    try {
+      skipIntro = !!findSkipIntro();
+    } catch {
+      skipIntro = false;
+    }
+    try {
+      nextEpisode = !!findNextEpisode();
+    } catch {
+      nextEpisode = false;
+    }
+    try {
+      versions = readVersions();
+    } catch {
+      versions = [];
+    }
+    try {
+      sources = readSources();
+    } catch {
+      sources = [];
+    }
+    const key = JSON.stringify([
+      skipIntro,
+      nextEpisode,
+      versions.map((item) => item.label + ':' + item.active),
+      sources.map((item) => item.entry + ':' + item.active)
+    ]);
+    if (!force && key === lastUiKey) return;
+    lastUiKey = key;
+    send({ type: 'ui', skipIntro, nextEpisode, versions, sources });
+  }
+
+  // Attend le rendu React après un clic avant de republier l'état.
+  function reportUiSoon() {
+    reportUi(true);
+    setTimeout(() => reportUi(true), 320);
+    setTimeout(() => reportUi(true), 1100);
+  }
+
   function applyCommand(name, value) {
+    // Certaines actions vivent dans la page (épisode suivant) et pas dans la
+    // frame qui contient la vidéo : on les traite avant d'exiger une vidéo.
+    if (name === 'next') {
+      const next = findNextEpisode();
+      if (!next) return false;
+      next.click();
+      reportUiSoon();
+      return true;
+    }
+    if (name === 'skipIntro') {
+      const skip = findSkipIntro();
+      if (!skip) return false;
+      skip.click();
+      reportUiSoon();
+      return true;
+    }
+    if (name === 'version') {
+      const version = findVersion(value);
+      if (!version) return false;
+      version.click();
+      reportUiSoon();
+      return true;
+    }
+    if (name === 'source') {
+      const source = findSource(value);
+      if (!source) return false;
+      source.click();
+      reportUiSoon();
+      return true;
+    }
+
     const found = pick();
     if (!found) return false;
     const video = found.video;
@@ -236,6 +527,9 @@
       case 'rate':
         video.playbackRate = clamp(Number(value) || 1, 0.25, 4);
         break;
+      case 'fs':
+        toggleFullscreen(video);
+        break;
       default:
         return false;
     }
@@ -244,7 +538,18 @@
     return true;
   }
 
-  heartbeat = setInterval(() => report(), 1000);
+  heartbeat = setInterval(() => {
+    report();
+    const now = Date.now();
+    if (now - lastUiAt > 1500) {
+      lastUiAt = now;
+      reportUi();
+    }
+  }, 1000);
+
+  document.addEventListener('fullscreenchange', () => {
+    send({ type: 'cinema', active: !!document.fullscreenElement || !!cinema });
+  });
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || typeof message !== 'object') return;

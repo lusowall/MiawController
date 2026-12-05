@@ -83,8 +83,24 @@
     muted: false,
     rate: 1
   };
+
+  // Simule les contrôles de la page /regarder de miaw.tv.
+  const ui = {
+    skipIntro: true,
+    nextEpisode: true,
+    versions: [
+      { label: 'VF', active: true },
+      { label: 'VOSTFR', active: false },
+      { label: 'VO', active: false }
+    ],
+    sources: [
+      { entry: 'miwav:vf', name: 'lecteur miaw', language: 'VF', hd: true, active: true },
+      { entry: 'src:sharecloudy', name: 'lecteur sha', language: 'VF', hd: false, active: false }
+    ]
+  };
   let conn = null;
   let timer = null;
+  let panelMode = 'normal';
 
   function render() {
     $('time').textContent = fmt(state.time);
@@ -107,7 +123,8 @@
     if (!conn || !conn.open) return;
     conn.send({
       type: 'state',
-      state: { ...state, at: Date.now() }
+      panelMode,
+      state: { ...state, ui, at: Date.now() }
     });
   }
 
@@ -182,6 +199,29 @@
           break;
         case 'fs':
           connection.send({ type: 'toast', message: 'Plein écran simulé sur le Chromebook.' });
+          break;
+        case 'next':
+          connection.send({ type: 'toast', message: 'Épisode suivant (simulation).' });
+          break;
+        case 'skipIntro':
+          ui.skipIntro = false;
+          connection.send({ type: 'toast', message: 'Intro passée (simulation).' });
+          break;
+        case 'version': {
+          const target = ui.versions.find((item) => item.label === message.value);
+          if (target) ui.versions.forEach((item) => { item.active = item === target; });
+          break;
+        }
+        case 'source': {
+          const target = ui.sources.find((item) => item.entry === message.value);
+          if (target) ui.sources.forEach((item) => { item.active = item === target; });
+          break;
+        }
+        case 'panelMode':
+          if (['normal', 'mini', 'hidden'].includes(message.value)) {
+            panelMode = message.value;
+            connection.send({ type: 'toast', message: 'Widget : ' + panelMode + ' (simulation).' });
+          }
           break;
         default:
           break;

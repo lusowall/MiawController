@@ -17,7 +17,8 @@
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5.5 15.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h9A1.5 1.5 0 0 1 15.5 5v.5"/></svg>',
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.4" width="10" height="19.2" rx="2.6"/><path d="M10.5 5.2h3M10.5 18.8h3"/><path d="m10.4 12.1 4 2.3-4 2.3z" fill="currentColor" stroke="none"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2"/><path d="M20 4v7h-7"/></svg>',
-    external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5H10"/></svg>'
+    external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5H10"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>'
   };
 
   const CSS = `
@@ -33,6 +34,7 @@
       --muted: rgba(250, 251, 251, .58);
       --accent: #c7f36b;
       --accent-ink: #141b0b;
+      --fab-bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
       font-family: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
       color: var(--text);
       font-size: 14px;
@@ -43,7 +45,7 @@
     .fab {
       position: fixed;
       right: max(18px, env(safe-area-inset-right));
-      bottom: max(18px, env(safe-area-inset-bottom));
+      bottom: var(--fab-bottom);
       width: 52px;
       height: 52px;
       display: grid;
@@ -73,13 +75,33 @@
       background: #39d98a;
       box-shadow: 0 0 0 2.5px var(--accent);
     }
+    .wrap[data-mode="mini"] .fab {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      opacity: .58;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .38), 0 0 0 1px rgba(199, 243, 107, .16);
+    }
+    .wrap[data-mode="mini"] .fab:hover {
+      opacity: 1;
+      transform: translateY(-1px) scale(1.04);
+    }
+    .wrap[data-mode="mini"] .fab svg { width: 17px; height: 17px; }
+    .wrap[data-mode="mini"] .fab-dot {
+      top: 5px;
+      right: 5px;
+      width: 7px;
+      height: 7px;
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+    .wrap[data-mode="mini"] .panel { bottom: calc(var(--fab-bottom) + 48px); }
     .panel {
       position: fixed;
       right: max(18px, env(safe-area-inset-right));
-      bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px);
+      bottom: calc(var(--fab-bottom) + 62px);
       width: 332px;
       max-width: calc(100vw - 36px);
-      max-height: calc(100dvh - 110px);
+      max-height: calc(100dvh - var(--fab-bottom) - 76px);
       overflow: auto;
       padding: 16px;
       border: 1px solid var(--line);
@@ -241,8 +263,8 @@
     }
     .live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: .8; }
     @media (max-width: 440px) {
-      .panel { left: 12px; right: 12px; width: auto; max-width: none; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 62px); }
-      .fab { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+      .panel { left: 12px; right: 12px; width: auto; max-width: none; bottom: calc(var(--fab-bottom) + 58px); }
+      .fab { right: 12px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .panel, .dot { animation: none !important; }
@@ -285,6 +307,7 @@
           <p class="error" hidden></p>
         </details>
         <footer class="foot"><span class="live-dot"></span>WebRTC direct · aucun serveur</footer>
+        <div class="foot"><button class="btn ghost small" id="helpBtn" type="button">${ICONS.help} Aide</button></div>
       </section>
     </div>
   `;
@@ -327,6 +350,122 @@
   const saveBtn = $('.save');
   const savedLabel = $('.saved');
   const errorLabel = $('.error');
+  const wrap = $('.wrap');
+
+  // Le raccourci ne sert que sur les pages de contenu (film, série, épisode…).
+  // Il reste masqué sur l'accueil, les catalogues, la recherche, etc.
+  const CONTENT_PATH =
+    /^\/(?:film|films|serie|series|anime|animes|manga|mangas|documentaire|documentaires|spectacle|spectacles|collection|collections|saga|sagas|movie|movies|episode|episodes|saison|saisons|regarder|watch|tv)\/[^/?#]+/i;
+  const PANEL_MODES = new Set(['normal', 'mini', 'hidden']);
+  const MODE_CACHE_KEY = 'miaw.panel.mode';
+
+  let mode = 'normal';
+  let remoteImmersive = false;
+  let windowFs = false;
+  try {
+    const cached = localStorage.getItem(MODE_CACHE_KEY);
+    if (PANEL_MODES.has(cached)) mode = cached;
+  } catch {
+    /* stockage local indisponible */
+  }
+
+  function isContentPage() {
+    return CONTENT_PATH.test(location.pathname);
+  }
+
+  function isImmersive() {
+    if (remoteImmersive || windowFs) return true;
+    return !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement
+    );
+  }
+
+  // Le content script ne peut pas savoir si la fenêtre Chrome est en plein
+  // écran (F11) : seul le service worker a accès à chrome.windows. On lui pose
+  // la question à chaque redimensionnement, avec une petite temporisation.
+  let fsTimer = null;
+  function refreshWindowFullscreen() {
+    try {
+      chrome.runtime.sendMessage({ type: 'windowState' }, (response) => {
+        if (chrome.runtime.lastError) return;
+        const next = !!(response && response.fullscreen);
+        if (next === windowFs) return;
+        windowFs = next;
+        applyVisibility();
+      });
+    } catch {
+      /* runtime indisponible (extension rechargée) */
+    }
+  }
+
+  function scheduleWindowFullscreenCheck(delay) {
+    if (fsTimer) clearTimeout(fsTimer);
+    fsTimer = setTimeout(refreshWindowFullscreen, delay);
+  }
+
+  function applyVisibility() {
+    const visible = mode !== 'hidden' && isContentPage() && !isImmersive();
+    host.style.display = visible ? 'block' : 'none';
+    wrap.dataset.mode = mode;
+    if (!visible && !panel.hidden) closePanel();
+  }
+
+  function setMode(value) {
+    mode = PANEL_MODES.has(value) ? value : 'normal';
+    try {
+      localStorage.setItem(MODE_CACHE_KEY, mode);
+    } catch {
+      /* stockage local indisponible */
+    }
+    applyVisibility();
+  }
+
+  function loadMode() {
+    try {
+      chrome.storage.local.get('panelMode', (result) => {
+        if (result && PANEL_MODES.has(result.panelMode)) setMode(result.panelMode);
+        else applyVisibility();
+      });
+    } catch {
+      applyVisibility();
+    }
+  }
+
+  // Next.js change d'URL sans recharger la page : on surveille le chemin pour
+  // masquer/afficher le raccourci au bon moment.
+  let lastLocation = location.pathname + location.search;
+  function checkRoute() {
+    const next = location.pathname + location.search;
+    if (next === lastLocation) return;
+    lastLocation = next;
+    applyVisibility();
+  }
+  setInterval(checkRoute, 900);
+
+  for (const type of ['fullscreenchange', 'webkitfullscreenchange']) {
+    document.addEventListener(type, applyVisibility);
+  }
+  window.addEventListener(
+    'resize',
+    () => scheduleWindowFullscreenCheck(80),
+    { passive: true }
+  );
+  window.addEventListener('popstate', applyVisibility);
+  if (window.navigation && window.navigation.addEventListener) {
+    window.navigation.addEventListener('navigatesuccess', applyVisibility);
+  }
+  refreshWindowFullscreen();
+
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.panelMode) setMode(changes.panelMode.newValue);
+    });
+  } catch {
+    /* chrome.storage indisponible */
+  }
 
   let currentPair = null;
   let currentUrl = '';
@@ -571,8 +710,17 @@
     } else if (message.type === 'activity') {
       hasVideo = !!(message.state && message.state.state);
       render();
+    } else if (message.type === 'panelMode') {
+      setMode(message.value);
+    } else if (message.type === 'immersive') {
+      remoteImmersive = !!message.active;
+      applyVisibility();
+      // La fenêtre peut finir sa transition après le message : on recontrôle.
+      scheduleWindowFullscreenCheck(400);
     }
   });
 
+  applyVisibility();
+  loadMode();
   load();
 })();

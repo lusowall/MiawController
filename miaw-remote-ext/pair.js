@@ -4,6 +4,8 @@
 
 const PAIR_ID_RE = /^miaw-[a-f0-9]{20}$/;
 const PAIR_TOKEN_RE = /^[a-f0-9]{32}$/;
+const DEFAULT_REMOTE_URL = 'https://lusowall.github.io/MiawController/';
+const THEMES = ['miaw', 'rouge', 'nuit'];
 
 function randomHex(bytes) {
   const a = new Uint8Array(bytes);
@@ -46,7 +48,7 @@ async function getPair(forceNew = false) {
 
 async function getRemoteUrl() {
   const { mrUrl } = await chrome.storage.local.get('mrUrl');
-  return normalizeRemoteUrl(mrUrl);
+  return normalizeRemoteUrl(mrUrl) || DEFAULT_REMOTE_URL;
 }
 
 async function setRemoteUrl(value) {
@@ -58,4 +60,15 @@ async function setRemoteUrl(value) {
 function buildRemoteLink(url, pair) {
   if (!url || !pair || !pair.id || !pair.token) return '';
   return url.split('#')[0] + '#' + pair.id + '.' + pair.token;
+}
+
+async function getTheme() {
+  const { mrTheme } = await chrome.storage.local.get('mrTheme');
+  return THEMES.includes(mrTheme) ? mrTheme : 'miaw';
+}
+
+async function setTheme(value) {
+  const theme = THEMES.includes(value) ? value : 'miaw';
+  await chrome.storage.local.set({ mrTheme: theme });
+  return theme;
 }

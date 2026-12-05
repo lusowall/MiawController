@@ -1,25 +1,36 @@
 /* Document offscreen : le seul contexte MV3 autorisé à garder une connexion
    WebRTC ouverte. Il expose un pair PeerJS (serveur public 0.peerjs.com) et
-   relaie les commandes vers l'onglet miaw.tv. */
-/* global Peer, getPair */
+   relaie les commandes vers l'onglet miaw.tv.
+   Rappel : un document offscreen n'a accès qu'à chrome.runtime, jamais à
+   chrome.storage. L'appairage lui est donc transmis par le service worker. */
+/* global Peer */
 
 const STATE_TTL = 10 * 60 * 1000;
-const IDLE_CLOSE_MS = 5 * 60 * 1000;
 
 /** tabId:frameId -> { tabId, frameId, score, at, state, title, host } */
 const frames = new Map();
+/** tabId:frameId -> { tabId, frameId, skipIntro, nextEpisode, versions, sources, at } */
+const uiFrames = new Map();
 
 let peer = null;
 let conn = null;
 let localId = '';
 let localToken = '';
+let theme = 'miaw';
+let panelMode = 'normal';
 let retryTimer = null;
 let starting = false;
 let idFailures = 0;
 let connected = false;
+let hostReady = false;
 let lastPushAt = 0;
 let pushTimer = null;
-let idleSince = Date.now();
+
+function setHostReady(value) {
+  if (hostReady === value) return;
+  hostReady = value;
+  chrome.runtime.sendMessage({ type: 'peer:host', ready: value }).catch(() => {});
+}
 
 function safeClose(target) {
   try {
@@ -50,14 +61,82 @@ function bestFrame() {
   return liveFrames()[0] || null;
 }
 
+function cleanVersions(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const item of list.slice(0, 12)) {
+    if (!item || typeof item !== 'object') continue;
+    const label = String(item.label || '').slice(0, 28);
+    if (!label) continue;
+    out.push({ label, active: !!item.active });
+  }
+  return out;
+}
+
+function cleanSources(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const item of list.slice(0, 24)) {
+    if (!item || typeof item !== 'object') continue;
+    const entry = String(item.entry || '').slice(0, 120);
+    if (!entry) continue;
+    out.push({
+      entry,
+      name: String(item.name || '').slice(0, 40),
+      language: String(item.language || '').slice(0, 10),
+      hd: !!item.hd,
+      active: !!item.active
+    });
+  }
+  return out;
+}
+
+function mergedUi(tabId) {
+  const cutoff = Date.now() - 6000;
+  let skipIntro = false;
+  let nextEpisode = false;
+  let versions = [];
+  let sources = [];
+  for (const [key, entry] of uiFrames) {
+    if (entry.at < cutoff) {
+      uiFrames.delete(key);
+      continue;
+    }
+    if (entry.tabId !== tabId) continue;
+    skipIntro = skipIntro || entry.skipIntro;
+    nextEpisode = nextEpisode || entry.nextEpisode;
+    if (!versions.length && entry.versions && entry.versions.length) versions = entry.versions;
+    if (!sources.length && entry.sources && entry.sources.length) sources = entry.sources;
+  }
+  return { skipIntro, nextEpisode, versions, sources };
+}
+
+// Retrouve la frame précise qui a signalé un bouton (intro / épisode suivant),
+// pour cliquer une seule fois au bon endroit.
+function frameForUi(tabId, field) {
+  const cutoff = Date.now() - 6000;
+  let best = null;
+  for (const entry of uiFrames.values()) {
+    if (entry.at < cutoff || entry.tabId !== tabId || !entry[field]) continue;
+    if (!best || entry.at > best.at) best = entry;
+  }
+  return best;
+}
+
+function cleanPanelMode(value) {
+  return ['normal', 'mini', 'hidden'].includes(value) ? value : 'normal';
+}
+
 function stateMessage(frame) {
-  if (!frame) return { type: 'state', none: true, at: Date.now() };
+  if (!frame) return { type: 'state', none: true, panelMode, at: Date.now() };
   return {
     type: 'state',
+    panelMode,
     state: {
       ...frame.state,
       title: frame.title,
       host: frame.host,
+      ui: mergedUi(frame.tabId),
       at: Date.now()
     }
   };
@@ -97,6 +176,14 @@ function handleCommand(message) {
 
   if (message.type !== 'cmd') return;
 
+  // Le réglage d'affichage du raccourci doit fonctionner même sans vidéo.
+  if (message.name === 'panelMode') {
+    chrome.runtime
+      .sendMessage({ type: 'panelMode', value: message.value })
+      .catch(() => {});
+    return;
+  }
+
   const frame = bestFrame();
   if (!frame) {
     send({ type: 'toast', message: 'Aucune vidéo détectée sur le Chromebook.' });
@@ -104,18 +191,25 @@ function handleCommand(message) {
     return;
   }
 
-  if (message.name === 'fs') {
-    chrome.runtime
-      .sendMessage({ type: 'cmd', name: 'fs', tabId: frame.tabId, frameId: frame.frameId })
-      .catch(() => {});
-    return;
+  // « épisode suivant » et « ignorer l'intro » peuvent vivre dans la page
+  // miaw.tv ou dans l'iframe du lecteur : on clique dans la frame qui les a
+  // signalés. Versions et lecteurs sont toujours dans la page principale.
+  let frameId = frame.frameId;
+  if (message.name === 'next') {
+    const ui = frameForUi(frame.tabId, 'nextEpisode');
+    frameId = ui ? ui.frameId : 0;
+  } else if (message.name === 'skipIntro') {
+    const ui = frameForUi(frame.tabId, 'skipIntro');
+    if (ui) frameId = ui.frameId;
+  } else if (message.name === 'version' || message.name === 'source') {
+    frameId = 0;
   }
 
   chrome.runtime
     .sendMessage({
       type: 'cmd',
       tabId: frame.tabId,
-      frameId: frame.frameId,
+      frameId,
       name: message.name,
       value: message.value
     })
@@ -173,6 +267,7 @@ function cleanupPeer() {
     conn = null;
   }
   setConnected(false);
+  setHostReady(false);
   if (peer) {
     const old = peer;
     peer = null;
@@ -201,13 +296,10 @@ async function start() {
   if (starting) return;
   starting = true;
   try {
-    const pair = await getPair();
-    if (!pair || !pair.id || !pair.token) {
-      retryTimer = setTimeout(start, 1500);
+    if (!localId || !localToken) {
+      retryTimer = setTimeout(start, 1000);
       return;
     }
-    localId = pair.id;
-    localToken = pair.token;
 
     let instance;
     try {
@@ -220,6 +312,7 @@ async function start() {
 
     instance.on('open', () => {
       idFailures = 0;
+      setHostReady(true);
     });
 
     instance.on('connection', onConnection);
@@ -242,12 +335,10 @@ async function start() {
       if (type === 'unavailable-id') {
         idFailures += 1;
         if (idFailures >= 3) {
-          getPair(true)
-            .then((newPair) => {
-              chrome.runtime.sendMessage({ type: 'pairChanged', pair: newPair }).catch(() => {});
-              restart();
-            })
-            .catch(() => retry(5000));
+          // L'ID est déjà pris sur la signalisation : demander au service
+          // worker (seul détenteur de chrome.storage) de le régénérer.
+          chrome.runtime.sendMessage({ type: 'peer:need-pair' }).catch(() => {});
+          retry(5000);
         } else {
           retry(4000);
         }
@@ -290,7 +381,20 @@ chrome.runtime.onMessage.addListener((message, sender) => {
       title: message.title || sender.tab.title || '',
       host: message.state.host || ''
     });
-    idleSince = Date.now();
+    schedulePush();
+    return;
+  }
+
+  if (message.type === 'ui' && sender.tab) {
+    uiFrames.set(sender.tab.id + ':' + sender.frameId, {
+      tabId: sender.tab.id,
+      frameId: sender.frameId,
+      skipIntro: !!message.skipIntro,
+      nextEpisode: !!message.nextEpisode,
+      versions: cleanVersions(message.versions),
+      sources: cleanSources(message.sources),
+      at: Date.now()
+    });
     schedulePush();
     return;
   }
@@ -300,7 +404,29 @@ chrome.runtime.onMessage.addListener((message, sender) => {
     for (const key of frames.keys()) {
       if (key.startsWith(prefix)) frames.delete(key);
     }
+    for (const key of uiFrames.keys()) {
+      if (key.startsWith(prefix)) uiFrames.delete(key);
+    }
     schedulePush();
+    return;
+  }
+
+  if (message.type === 'offscreen:panelMode') {
+    const next = cleanPanelMode(message.value);
+    if (next !== panelMode) {
+      panelMode = next;
+      schedulePush();
+    }
+    return;
+  }
+
+  if (message.type === 'offscreen:pair' && message.pair) {
+    const { id, token } = message.pair;
+    if (id && token) {
+      localId = String(id);
+      localToken = String(token);
+      restart();
+    }
     return;
   }
 
@@ -329,12 +455,22 @@ setInterval(() => {
   if (conn && conn.open) {
     if (Date.now() - lastPushAt > 900) push();
   }
-
-  if (frames.size || (conn && conn.open)) {
-    idleSince = Date.now();
-  } else if (Date.now() - idleSince >= IDLE_CLOSE_MS) {
-    window.close();
-  }
 }, 1000);
 
-start();
+/* Un document offscreen n'a pas chrome.storage : on demande l'appairage au
+   service worker, puis on démarre le pair PeerJS. */
+function requestPair() {
+  chrome.runtime.sendMessage({ type: 'offscreen:hello' }, (response) => {
+    if (chrome.runtime.lastError || !response || !response.pair) {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(requestPair, 1500);
+      return;
+    }
+    localId = response.pair.id;
+    localToken = response.pair.token;
+    panelMode = cleanPanelMode(response.panelMode);
+    start();
+  });
+}
+
+requestPair();
