@@ -240,7 +240,34 @@
     send({ type: 'windowFs' });
   }
 
+  const FULLSCREEN_LABEL_RE =
+    /^(plein écran|quitter le plein écran|fullscreen|exit fullscreen|full screen|exit full screen)$/i;
+
+  // miaw.tv gère son plein écran en CSS via un bouton natif (aucune API
+  // Fullscreen). Le cliquer reproduit exactement le comportement attendu et
+  // fonctionne depuis un message de la télécommande, sans geste utilisateur.
+  function findFullscreenToggle() {
+    let fallback = null;
+    for (const node of document.querySelectorAll('button, [role="button"]')) {
+      const label = (node.getAttribute('aria-label') || node.getAttribute('title') || '').trim();
+      if (!label || !FULLSCREEN_LABEL_RE.test(label)) continue;
+      if (node.closest('#miaw-remote-root')) continue;
+      if (isVisible(node)) return node;
+      if (!fallback) fallback = node;
+    }
+    return fallback;
+  }
+
   function toggleFullscreen(video) {
+    const native = findFullscreenToggle();
+    if (native) {
+      try {
+        native.click();
+        return;
+      } catch {
+        /* on tente les méthodes suivantes */
+      }
+    }
     if (exitCinema()) return;
     if (document.fullscreenElement) {
       if (document.exitFullscreen) document.exitFullscreen().catch(() => {});

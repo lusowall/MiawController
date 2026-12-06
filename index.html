@@ -143,8 +143,9 @@
   body[data-muted="1"] .round .ico-vol{display:none}
   body[data-muted="1"] .round .ico-muted{display:block}
   #volLabel{min-width:42px;text-align:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .secondary{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:8px}
-  .secondary:has(#sources[hidden]){grid-template-columns:1fr 1.35fr}
+  .secondary{display:flex;flex-wrap:wrap;gap:8px}
+  .secondary .pill{flex:1 1 calc(50% - 4px);min-width:0}
+  .secondary .pill:last-child:nth-child(odd){flex-basis:100%}
   .pill{
     height:48px;border:1px solid var(--line);border-radius:14px;background:rgba(250,251,251,.045);
     color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
@@ -423,6 +424,10 @@
     <section class="secondary">
       <button class="pill" id="rate" type="button" aria-label="Changer la vitesse de lecture"><b id="rateLabel">1×</b><small>Vitesse</small></button>
       <button class="pill" id="sources" type="button" aria-label="Changer de version ou de lecteur" hidden><b id="sourcesLabel">Sources</b><small>Sources</small></button>
+      <button class="pill" id="nextSource" type="button" aria-label="Passer au lecteur suivant" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7z" fill="currentColor" stroke="none"/><path d="M13 5l7 7-7 7z" fill="currentColor" stroke="none"/></svg>
+        <b>Suivant</b><small>Lecteur</small>
+      </button>
       <button class="pill" id="fs" type="button" aria-label="Plein écran sur le Chromebook">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4"/></svg>
         Plein écran
@@ -535,6 +540,7 @@
   const nextEpBtn = $('nextEp');
   const sourcesBtn = $('sources');
   const sourcesLabel = $('sourcesLabel');
+  const nextSourceBtn = $('nextSource');
   const sourcesSheet = $('sourcesSheet');
   const sourcesBody = $('sourcesBody');
   const sourcesCloseBtn = $('sourcesClose');
@@ -778,6 +784,7 @@
     const { versions, sources } = sourcesData();
     const available = versions.length > 0 || sources.length > 0;
     sourcesBtn.hidden = !available;
+    nextSourceBtn.hidden = sources.length < 2;
     if (!available) {
       // Pendant un rechargement de lecteur, on garde la feuille ouverte avec
       // les derniers choix connus plutôt que de la refermer brutalement.
@@ -858,6 +865,14 @@
         el('p', 'sheet-empty', 'Aucune source détectée pour cette lecture.')
       );
     }
+  }
+
+  function switchToNextSource() {
+    const { sources } = sourcesData();
+    if (sources.length < 2) return;
+    const active = sources.findIndex((item) => item.active);
+    const next = sources[(active + 1) % sources.length];
+    if (next) command('source', next.entry);
   }
 
   function openSources() {
@@ -1685,6 +1700,7 @@
   });
 
   sourcesBtn.addEventListener('click', openSources);
+  nextSourceBtn.addEventListener('click', switchToNextSource);
   sourcesCloseBtn.addEventListener('click', closeSources);
   sourcesSheet.addEventListener('click', (event) => {
     if (event.target === sourcesSheet) closeSources();

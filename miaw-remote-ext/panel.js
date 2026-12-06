@@ -375,12 +375,34 @@
 
   function isImmersive() {
     if (remoteImmersive || windowFs) return true;
-    return !!(
+    if (
       document.fullscreenElement ||
       document.webkitFullscreenElement ||
       document.mozFullScreenElement ||
       document.msFullscreenElement
-    );
+    ) {
+      return true;
+    }
+    // Plein écran CSS : le bouton "Plein écran" de miaw.tv agrandit la vidéo
+    // sur toute la fenêtre sans utiliser l'API Fullscreen. document.*FullscreenElement
+    // reste alors null, il faut détecter la vidéo qui recouvre la fenêtre.
+    try {
+      const video = document.querySelector('video');
+      if (video && video.isConnected) {
+        const cs = getComputedStyle(video);
+        const r = video.getBoundingClientRect();
+        const outOfFlow = cs.position === 'fixed' || cs.position === 'absolute';
+        const fills =
+          r.width >= window.innerWidth - 6 &&
+          r.height >= window.innerHeight - 6 &&
+          r.left <= 4 &&
+          r.top <= 4;
+        if (outOfFlow && fills) return true;
+      }
+    } catch {
+      /* lecture du style indisponible */
+    }
+    return false;
   }
 
   // Le content script ne peut pas savoir si la fenêtre Chrome est en plein
@@ -458,6 +480,14 @@
     window.navigation.addEventListener('navigatesuccess', applyVisibility);
   }
   refreshWindowFullscreen();
+
+  // Le bouton "Plein écran" de miaw.tv ne déclenche aucun événement
+  // Fullscreen API : on réévalue après un clic pour détecter le plein écran CSS.
+  document.addEventListener(
+    'click',
+    () => setTimeout(applyVisibility, 150),
+    { passive: true }
+  );
 
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
