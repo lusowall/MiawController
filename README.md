@@ -95,8 +95,10 @@ l'onglet est fermé, la télécommande affiche « Chromebook introuvable ».
 - **Widget** : bouton dans le pied de page pour afficher le raccourci MIAW sur
   miaw.tv en mode normal, mini ou masqué. Le raccourci ne s’affiche que sur les
   pages de film/série et disparaît automatiquement en plein écran.
-- Plein écran : clique le bouton « Plein écran » natif de miaw.tv (le vrai plein
-  écran du lecteur), avec le mode cinéma puis la fenêtre Chrome en secours
+- Plein écran : envoie le raccourci « f » du lecteur (comme la touche physique),
+  puis clique le bouton « Plein écran » natif en secours. Sans geste local,
+  Chrome refuse le vrai plein écran : miaw.tv bascule alors sur son plein écran
+  CSS, qui remplit tout l’onglet
 
 L'écran reste allumé sur le téléphone quand le navigateur le permet
 (Screen Wake Lock), et la page se reconnecte automatiquement après une coupure.
@@ -130,11 +132,12 @@ L'écran reste allumé sur le téléphone quand le navigateur le permet
   `matches` / `host_permissions` du manifeste, puis recharger l'extension.
 - **Un seul lecteur** : la télécommande pilote la plus grosse vidéo en cours de
   lecture (toutes frames et shadow DOM confondus).
-- **Plein écran** : la télécommande clique d’abord le bouton « Plein écran » de
-  miaw.tv (qui gère lui-même le plein écran CSS de la vidéo). Si la page ne
-  propose pas ce bouton, Chrome n’autorise pas une page à passer une autre page
-  en plein écran sans geste local : l’extension agrandit alors la vidéo (mode
-  cinéma) puis bascule la fenêtre Chrome entière en secours.
+- **Plein écran** : la télécommande envoie le raccourci « f » du lecteur, comme
+  la touche physique. Chrome ne donne le vrai plein écran qu’à un geste local :
+  sans lui, miaw.tv retombe sur son plein écran CSS (la vidéo remplit l’onglet,
+  la barre du navigateur reste visible). À défaut de raccourci, l’extension
+  clique le bouton « Plein écran » de la page, puis agrandit la vidéo (mode
+  cinéma) et bascule la fenêtre Chrome en dernier recours.
 - **Ordinateur allumé** : le Chromebook doit rester ouvert, l'onglet miaw.tv
   actif (un onglet en arrière-plan fonctionne, mais peut être ralenti par Chrome).
 - **PeerJS public** : si `0.peerjs.com` est bloqué, la signalisation échoue.
