@@ -339,13 +339,18 @@
     Promise.resolve(result).catch(() => enterCinema(video));
   }
 
+  let fsRequest = 0;
+
   function toggleFullscreen(video) {
     // 1. Le raccourci « f » : le plus proche de la touche physique. Sans geste
     //    utilisateur Chrome refuse le vrai Fullscreen API et miaw.tv bascule
     //    sur son plein écran CSS, qui remplit tout l'onglet.
     const wasFullscreen = isPlayerFullscreen(video);
+    const ticket = ++fsRequest;
     if (pressPlayerKeyF(video)) {
       setTimeout(() => {
+        // Un appui plus récent a pris le relais : on n'ajoute pas de clic.
+        if (ticket !== fsRequest) return;
         if (isPlayerFullscreen(video) === wasFullscreen) clickNativeFullscreen(video);
       }, 500);
       return;
