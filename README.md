@@ -95,10 +95,9 @@ l'onglet est fermé, la télécommande affiche « Chromebook introuvable ».
 - **Widget** : bouton dans le pied de page pour afficher le raccourci MIAW sur
   miaw.tv en mode normal, mini ou masqué. Le raccourci ne s’affiche que sur les
   pages de film/série et disparaît automatiquement en plein écran.
-- Plein écran : envoie le raccourci « f » du lecteur (comme la touche physique),
-  puis clique le bouton « Plein écran » natif en secours. Sans geste local,
-  Chrome refuse le vrai plein écran : miaw.tv bascule alors sur son plein écran
-  CSS, qui remplit tout l’onglet
+- Plein écran : envoie le raccourci « f » du lecteur, clique le bouton
+  « Plein écran » natif en secours, puis passe la fenêtre Chrome en plein écran
+  pour masquer la barre du navigateur. Le widget se masque pendant ce temps
 
 L'écran reste allumé sur le téléphone quand le navigateur le permet
 (Screen Wake Lock), et la page se reconnecte automatiquement après une coupure.
@@ -134,10 +133,10 @@ L'écran reste allumé sur le téléphone quand le navigateur le permet
   lecture (toutes frames et shadow DOM confondus).
 - **Plein écran** : la télécommande envoie le raccourci « f » du lecteur, comme
   la touche physique. Chrome ne donne le vrai plein écran qu’à un geste local :
-  sans lui, miaw.tv retombe sur son plein écran CSS (la vidéo remplit l’onglet,
-  la barre du navigateur reste visible). À défaut de raccourci, l’extension
-  clique le bouton « Plein écran » de la page, puis agrandit la vidéo (mode
-  cinéma) et bascule la fenêtre Chrome en dernier recours.
+  miaw.tv retombe alors sur son plein écran CSS (la vidéo remplit l’onglet),
+  et l’extension passe en plus la fenêtre Chrome en plein écran pour masquer la
+  barre du navigateur. À défaut de raccourci, elle clique le bouton
+  « Plein écran » de la page, puis agrandit la vidéo (mode cinéma).
 - **Ordinateur allumé** : le Chromebook doit rester ouvert, l'onglet miaw.tv
   actif (un onglet en arrière-plan fonctionne, mais peut être ralenti par Chrome).
 - **PeerJS public** : si `0.peerjs.com` est bloqué, la signalisation échoue.

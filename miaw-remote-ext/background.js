@@ -101,27 +101,39 @@ async function tellExtension(message) {
   }
 }
 
+async function setWindowFullscreen(tabId, wanted) {
+  if (!tabId) return;
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    const win = await chrome.windows.get(tab.windowId);
+    const isFullscreen = win.state === 'fullscreen';
+    if (wanted !== isFullscreen) {
+      if (wanted) {
+        await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
+        await chrome.storage.session.set({
+          prevWindowState: win.state === 'minimized' ? 'normal' : win.state
+        });
+        await chrome.windows.update(win.id, { state: 'fullscreen', focused: true });
+      } else {
+        const { prevWindowState } = await chrome.storage.session.get('prevWindowState');
+        await chrome.windows.update(win.id, {
+          state: prevWindowState === 'normal' ? 'normal' : 'maximized',
+          focused: true
+        });
+      }
+    }
+    await tellTab(tab.id, { type: 'immersive', active: wanted });
+  } catch (error) {
+    console.warn('[miaw remote] plein écran:', error);
+  }
+}
+
 async function toggleFullscreen(tabId) {
   if (!tabId) return;
   try {
     const tab = await chrome.tabs.get(tabId);
-    // Ramène l'onglet du lecteur au premier plan avant de basculer la fenêtre.
-    await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
     const win = await chrome.windows.get(tab.windowId);
-    const entering = win.state !== 'fullscreen';
-    if (win.state === 'fullscreen') {
-      const { prevWindowState } = await chrome.storage.session.get('prevWindowState');
-      await chrome.windows.update(win.id, {
-        state: prevWindowState === 'normal' ? 'normal' : 'maximized',
-        focused: true
-      });
-    } else {
-      await chrome.storage.session.set({
-        prevWindowState: win.state === 'minimized' ? 'normal' : win.state
-      });
-      await chrome.windows.update(win.id, { state: 'fullscreen', focused: true });
-    }
-    await tellTab(tab.id, { type: 'immersive', active: entering });
+    await setWindowFullscreen(tabId, win.state !== 'fullscreen');
   } catch (error) {
     console.warn('[miaw remote] plein écran:', error);
   }
@@ -322,9 +334,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       case 'windowFs': {
         // Le message peut venir d'un content script (sender.tab) ou du document
-        // offscreen, qui doit alors fournir l'onglet cible.
+        // offscreen, qui doit alors fournir l'onglet cible. `value` force un
+        // état précis ; sans lui, on bascule.
         const tabId = message.tabId || (sender.tab && sender.tab.id);
-        if (tabId) await toggleFullscreen(tabId);
+        if (!tabId) break;
+        if (typeof message.value === 'boolean') {
+          await setWindowFullscreen(tabId, message.value);
+        } else {
+          await toggleFullscreen(tabId);
+        }
         break;
       }
 

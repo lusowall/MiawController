@@ -5,6 +5,16 @@
   if (globalThis.__miawRemoteAgent) return;
   globalThis.__miawRemoteAgent = true;
 
+  // Marqueur de diagnostic : permet de vérifier la version du script
+  // réellement chargée dans l'onglet (console : document.documentElement
+  // .dataset.miawRemoteAgent).
+  try {
+    document.documentElement.dataset.miawRemoteAgent =
+      chrome.runtime.getManifest().version;
+  } catch {
+    /* manifeste indisponible */
+  }
+
   const MIAW_HOST = /(^|\.)miaw\.tv$/;
   const PLAYER_HOST = /(^|\.)(staticmoly\.me|fradov\.com|ofbax\.com|dotrab\.com|miwav\.net|vrodaz\.com|tapirov\.com|sadrip\.com|vromov\.com|blinkflux\.lol|uqload\.vc|fxpy\.cc|vidzy\.org|vidzy\.cc|fluxora\.sbs|embedwave\.cc|nxsha\.app|cinesrc\.st|cineflix\.st|vidcore\.org|vidflix\.club|vidprime\.top|moviez\.ac|heiwastream\.fr|aether\.bar|bright67\.online|zxcstream\.xyz)$/;
 
@@ -209,6 +219,18 @@
   // requestFullscreen (pas de geste utilisateur), on agrandit la vidéo en CSS
   // et on demande au service worker de passer la fenêtre en plein écran.
   let cinema = null;
+  const isTopFrame = window.top === window;
+  let windowFsWanted = false;
+
+  // Demande au service worker de mettre la fenêtre Chrome en plein écran :
+  // c'est le seul moyen, sans geste local, de masquer la barre du navigateur.
+  function requestWindowFullscreen(entering) {
+    if (!isTopFrame) return;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    if (windowFsWanted === entering) return;
+    windowFsWanted = entering;
+    send({ type: 'windowFs', value: entering });
+  }
 
   function exitCinema() {
     if (!cinema) return false;
@@ -217,7 +239,7 @@
     if (style === null) video.removeAttribute('style');
     else video.setAttribute('style', style);
     send({ type: 'cinema', active: false });
-    send({ type: 'windowFs' });
+    requestWindowFullscreen(false);
     return true;
   }
 
@@ -237,7 +259,7 @@
       objectFit: 'contain'
     });
     send({ type: 'cinema', active: true });
-    send({ type: 'windowFs' });
+    requestWindowFullscreen(true);
   }
 
   const FULLSCREEN_LABEL_RE =
@@ -276,6 +298,8 @@
     ) {
       return true;
     }
+    // Dans une iframe, une vidéo qui remplit l'iframe n'est pas en plein écran.
+    if (!isTopFrame) return false;
     try {
       const node = (video && video.isConnected && video) || document.querySelector('video');
       if (!node) return false;
@@ -347,16 +371,30 @@
     //    sur son plein écran CSS, qui remplit tout l'onglet.
     const wasFullscreen = isPlayerFullscreen(video);
     const ticket = ++fsRequest;
+
+    const settle = (allowFallback) => {
+      // Un appui plus récent a pris le relais : on ne fait rien.
+      if (ticket !== fsRequest) return;
+      const now = isPlayerFullscreen(video);
+      if (now === wasFullscreen) {
+        // Le raccourci n'a rien changé : on clique le bouton de la page.
+        if (!allowFallback) return;
+        clickNativeFullscreen(video);
+        setTimeout(() => settle(false), 600);
+        return;
+      }
+      // miaw.tv gère le plein écran CSS du lecteur : on complète avec la
+      // fenêtre Chrome pour masquer la barre du navigateur, comme la touche f.
+      requestWindowFullscreen(now);
+    };
+
     if (pressPlayerKeyF(video)) {
-      setTimeout(() => {
-        // Un appui plus récent a pris le relais : on n'ajoute pas de clic.
-        if (ticket !== fsRequest) return;
-        if (isPlayerFullscreen(video) === wasFullscreen) clickNativeFullscreen(video);
-      }, 500);
+      setTimeout(() => settle(true), 600);
       return;
     }
     // 2. Bouton « Plein écran » de la page, puis méthodes génériques.
     clickNativeFullscreen(video);
+    setTimeout(() => settle(false), 600);
   }
 
   function isVisible(element) {
