@@ -616,6 +616,10 @@
   let lastPongAt = 0;
   let lastMessageAt = 0;
   let state = null;
+  // Dernières infos de page connues (versions, lecteurs, épisode suivant).
+  // On les garde quand la vidéo disparaît pour que les boutons restent
+  // utilisables pendant « Recherche du lecteur… ».
+  let lastUi = { skipIntro: false, nextEpisode: false, versions: [], sources: [] };
   let receivedAt = 0;
   let draggingSeek = false;
   let draggingVolume = false;
@@ -756,8 +760,17 @@
     return Math.max(0, time);
   }
 
+  function normalizeUi(ui) {
+    return {
+      skipIntro: !!(ui && ui.skipIntro),
+      nextEpisode: !!(ui && ui.nextEpisode),
+      versions: ui && Array.isArray(ui.versions) ? ui.versions : [],
+      sources: ui && Array.isArray(ui.sources) ? ui.sources : []
+    };
+  }
+
   function renderActionButtons() {
-    const ui = (state && state.ui) || {};
+    const ui = lastUi;
     const skip = !!ui.skipIntro;
     const next = !!ui.nextEpisode;
     skipIntroBtn.hidden = !skip;
@@ -766,10 +779,9 @@
   }
 
   function sourcesData() {
-    const ui = (state && state.ui) || {};
     return {
-      versions: Array.isArray(ui.versions) ? ui.versions : [],
-      sources: Array.isArray(ui.sources) ? ui.sources : []
+      versions: Array.isArray(lastUi.versions) ? lastUi.versions : [],
+      sources: Array.isArray(lastUi.sources) ? lastUi.sources : []
     };
   }
 
@@ -1042,6 +1054,12 @@
 
   function onState(message) {
     if (message.panelMode) applyPanelMode(message.panelMode, false);
+
+    // Les boutons de page (épisode suivant, versions, lecteurs) arrivent aussi
+    // sans vidéo : on les mémorise pour les garder affichés.
+    const incomingUi = message.ui || (message.state && message.state.ui);
+    if (incomingUi) lastUi = normalizeUi(incomingUi);
+
     if (message.none) {
       state = null;
       receivedAt = performance.now();
@@ -1049,6 +1067,17 @@
       renderSourcesButton();
       setLive(true);
       setStatus('ok', 'Connecté · aucune vidéo');
+      const hasPageActions =
+        !!lastUi.nextEpisode ||
+        lastUi.skipIntro ||
+        lastUi.versions.length > 0 ||
+        lastUi.sources.length > 0;
+      if (hasPageActions) {
+        // Ne pas recouvrir les boutons « épisode suivant » / « lecteur » :
+        // la télécommande reste utilisable pendant la recherche du lecteur.
+        hideOverlay();
+        return;
+      }
       showOverlay('waiting-video', {
         spinner: true,
         title: 'Aucune vidéo détectée',
@@ -1061,6 +1090,7 @@
 
     if (!message.state) return;
     state = { ...message.state, title: message.state.title || '' };
+    if (message.state.ui) lastUi = normalizeUi(message.state.ui);
     receivedAt = performance.now();
     setLive(true);
     setStatus('ok', 'Connecté');

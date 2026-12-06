@@ -600,6 +600,7 @@
   }
 
   let lastUiKey = '';
+  let lastUiSentAt = 0;
 
   function reportUi(force = false) {
     let skipIntro = false;
@@ -632,8 +633,14 @@
       versions.map((item) => item.label + ':' + item.active),
       sources.map((item) => item.entry + ':' + item.active)
     ]);
-    if (!force && key === lastUiKey) return;
+    const now = Date.now();
+    // On republie aussi périodiquement une interface inchangée : l'offscreen
+    // oublie les frames muettes depuis plus de 6 s, ce qui faisait disparaître
+    // les boutons « épisode suivant » / « lecteur » au bout de quelques secondes.
+    const stale = now - lastUiSentAt > 4000;
+    if (!force && !stale && key === lastUiKey) return;
     lastUiKey = key;
+    lastUiSentAt = now;
     send({ type: 'ui', skipIntro, nextEpisode, versions, sources });
   }
 

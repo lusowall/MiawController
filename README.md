@@ -88,6 +88,9 @@ l'onglet est fermé, la télécommande affiche « Chromebook introuvable ».
 - Vitesse de lecture : 0,75× → 2×
 - **Ignorer l’intro** et **Épisode suivant** : boutons affichés uniquement quand le
   lecteur les propose (le second n’apparaît donc que pour les séries)
+- **Sources** et **Suivant** restent disponibles même quand la télécommande
+  affiche « Recherche du lecteur… » : on peut changer de lecteur pendant qu’un
+  épisode charge, sans attendre que la vidéo soit détectée.
 - **Sources** : ouvre une feuille compacte pour changer de version (VF, VOSTFR,
   VO) et de lecteur sans se lever
 - **Suivant** : passe directement au lecteur suivant (utile en plein écran, quand

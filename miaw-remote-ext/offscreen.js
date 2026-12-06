@@ -127,8 +127,31 @@ function cleanPanelMode(value) {
   return ['normal', 'mini', 'hidden'].includes(value) ? value : 'normal';
 }
 
+// Onglet miaw.tv qui signale encore une interface (versions / lecteurs /
+// épisode suivant), même quand aucune vidéo n'est mesurable.
+function uiTabId() {
+  const cutoff = Date.now() - 6000;
+  let best = null;
+  for (const entry of uiFrames.values()) {
+    if (entry.at < cutoff) continue;
+    if (!best || entry.at > best.at) best = entry;
+  }
+  return best ? best.tabId : null;
+}
+
 function stateMessage(frame) {
-  if (!frame) return { type: 'state', none: true, panelMode, at: Date.now() };
+  if (!frame) {
+    const tabId = uiTabId();
+    return {
+      type: 'state',
+      none: true,
+      panelMode,
+      // Sans vidéo, on transmet quand même les boutons de page : la
+      // télécommande peut changer de lecteur pendant « Recherche du lecteur… ».
+      ui: tabId ? mergedUi(tabId) : undefined,
+      at: Date.now()
+    };
+  }
   return {
     type: 'state',
     panelMode,
@@ -185,31 +208,57 @@ function handleCommand(message) {
   }
 
   const frame = bestFrame();
+  const pageTabId = frame ? frame.tabId : uiTabId();
+
+  // Boutons de page : ils doivent rester utilisables même quand aucune vidéo
+  // n'est détectée (lecteur en cours de chargement, iframe bloquée…), car la
+  // télécommande affiche alors « Recherche du lecteur… ».
+  if (
+    message.name === 'next' ||
+    message.name === 'skipIntro' ||
+    message.name === 'version' ||
+    message.name === 'source' ||
+    message.name === 'fs'
+  ) {
+    if (!pageTabId) {
+      send({ type: 'toast', message: 'Aucune page miaw.tv détectée sur le Chromebook.' });
+      push();
+      return;
+    }
+    // « épisode suivant » et « ignorer l'intro » peuvent vivre dans la page
+    // miaw.tv ou dans l'iframe du lecteur : on clique dans la frame qui les a
+    // signalés. Versions et lecteurs sont toujours dans la page principale.
+    let frameId = 0;
+    if (message.name === 'next') {
+      const ui = frameForUi(pageTabId, 'nextEpisode');
+      if (ui) frameId = ui.frameId;
+    } else if (message.name === 'skipIntro') {
+      const ui = frameForUi(pageTabId, 'skipIntro');
+      if (ui) frameId = ui.frameId;
+    }
+    chrome.runtime
+      .sendMessage({
+        type: 'cmd',
+        tabId: pageTabId,
+        frameId,
+        name: message.name,
+        value: message.value
+      })
+      .catch(() => {});
+    return;
+  }
+
   if (!frame) {
     send({ type: 'toast', message: 'Aucune vidéo détectée sur le Chromebook.' });
     push();
     return;
   }
 
-  // « épisode suivant » et « ignorer l'intro » peuvent vivre dans la page
-  // miaw.tv ou dans l'iframe du lecteur : on clique dans la frame qui les a
-  // signalés. Versions et lecteurs sont toujours dans la page principale.
-  let frameId = frame.frameId;
-  if (message.name === 'next') {
-    const ui = frameForUi(frame.tabId, 'nextEpisode');
-    frameId = ui ? ui.frameId : 0;
-  } else if (message.name === 'skipIntro') {
-    const ui = frameForUi(frame.tabId, 'skipIntro');
-    if (ui) frameId = ui.frameId;
-  } else if (message.name === 'version' || message.name === 'source' || message.name === 'fs') {
-    frameId = 0;
-  }
-
   chrome.runtime
     .sendMessage({
       type: 'cmd',
       tabId: frame.tabId,
-      frameId,
+      frameId: frame.frameId,
       name: message.name,
       value: message.value
     })
