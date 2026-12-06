@@ -377,7 +377,8 @@
 
   function sourceNodes() {
     return document.querySelectorAll(
-      '[data-testid="player-list"] button[data-entry], [data-testid="player-list"] [data-entry][role="radio"]'
+      '[data-testid="player-list"] button[data-entry], [data-testid="player-list"] [data-entry][role="radio"], ' +
+        '[data-testid="player-rows"] button[data-entry], [data-testid="player-rows"] [data-entry][role="radio"]'
     );
   }
 
