@@ -201,7 +201,7 @@ function handleCommand(message) {
   } else if (message.name === 'skipIntro') {
     const ui = frameForUi(frame.tabId, 'skipIntro');
     if (ui) frameId = ui.frameId;
-  } else if (message.name === 'version' || message.name === 'source') {
+  } else if (message.name === 'version' || message.name === 'source' || message.name === 'fs') {
     frameId = 0;
   }
 

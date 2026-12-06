@@ -264,6 +264,8 @@
 
   const FULLSCREEN_LABEL_RE =
     /^(plein écran|quitter le plein écran|fullscreen|exit fullscreen|full screen|exit full screen)$/i;
+  const EXIT_FULLSCREEN_RE =
+    /^(quitter le plein écran|exit fullscreen|exit full screen)$/i;
 
   // Raccourci « f » du lecteur miaw.tv (le même que la touche physique).
   const KEY_F_INIT = {
@@ -300,6 +302,17 @@
     }
     // Dans une iframe, une vidéo qui remplit l'iframe n'est pas en plein écran.
     if (!isTopFrame) return false;
+    // Le libellé du bouton bascule quand miaw.tv est en plein écran, y compris
+    // quand la vidéo est dans une iframe (aucune vidéo mesurable ici).
+    try {
+      for (const node of document.querySelectorAll('button, [role="button"]')) {
+        const label = (node.getAttribute('aria-label') || '').trim();
+        if (!EXIT_FULLSCREEN_RE.test(label)) continue;
+        if (getComputedStyle(node).display !== 'none') return true;
+      }
+    } catch {
+      /* lecture du style indisponible */
+    }
     try {
       const node = (video && video.isConnected && video) || document.querySelector('video');
       if (!node) return false;
@@ -348,6 +361,7 @@
       if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
       return;
     }
+    if (!video) return;
     const request = video.requestFullscreen || video.webkitRequestFullscreen;
     if (!request) {
       enterCinema(video);
@@ -662,6 +676,14 @@
       return true;
     }
 
+    if (name === 'fs') {
+      // Le plein écran vit dans la page miaw.tv (raccourci « f » / bouton),
+      // pas forcément dans la frame qui contient la vidéo.
+      const current = pick();
+      toggleFullscreen(current ? current.video : null);
+      return true;
+    }
+
     const found = pick();
     if (!found) return false;
     const video = found.video;
@@ -692,9 +714,6 @@
         break;
       case 'rate':
         video.playbackRate = clamp(Number(value) || 1, 0.25, 4);
-        break;
-      case 'fs':
-        toggleFullscreen(video);
         break;
       default:
         return false;
