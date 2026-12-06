@@ -300,6 +300,20 @@
     );
   }
 
+  // En plein écran, miaw.tv replie la fiche du lecteur : les boutons de
+  // versions et de lecteurs existent toujours dans la page mais mesurent 0 px.
+  // Un clic programmé fonctionne quand même, on les garde donc disponibles
+  // pour que la télécommande puisse encore changer de lecteur.
+  function isUsable(element) {
+    if (!element || !element.isConnected) return false;
+    const style = getComputedStyle(element);
+    return (
+      style.visibility !== 'hidden' &&
+      style.display !== 'none' &&
+      Number(style.opacity) !== 0
+    );
+  }
+
   const SKIP_INTRO_RE =
     /(passer|sauter|ignorer)\s+(l['’]\s*|le\s+)?(introduction|intro|g[ée]n[ée]rique)|skip\s+(the\s+)?(intro|opening)/i;
   const NEXT_EPISODE_RE =
@@ -371,7 +385,7 @@
     const out = [];
     const seen = new Set();
     for (const node of versionNodes()) {
-      if (!isVisible(node)) continue;
+      if (!isUsable(node)) continue;
       const label = clampText(node.getAttribute('aria-label') || node.textContent, 28);
       if (!label || seen.has(label)) continue;
       seen.add(label);
@@ -389,7 +403,7 @@
     const out = [];
     const seen = new Set();
     for (const node of sourceNodes()) {
-      if (!isVisible(node)) continue;
+      if (!isUsable(node)) continue;
       const entry = clampText(node.getAttribute('data-entry'), 120);
       if (!entry || seen.has(entry)) continue;
       seen.add(entry);
@@ -417,33 +431,48 @@
   function findVersion(value) {
     const wanted = String(value || '').trim().toLowerCase();
     if (!wanted) return null;
+    let exact = null;
     let partial = null;
     for (const node of versionNodes()) {
-      if (!isVisible(node)) continue;
+      if (!isUsable(node)) continue;
       const label = clampText(
         node.getAttribute('aria-label') || node.textContent,
         28
       ).toLowerCase();
-      if (label === wanted) return node;
-      if (!partial && label.includes(wanted)) partial = node;
+      if (label === wanted) {
+        if (isVisible(node)) return node;
+        exact = exact || node;
+      } else if (!partial && label.includes(wanted)) {
+        partial = node;
+      }
     }
-    return partial;
+    return exact || partial;
   }
 
   function findSource(value) {
     const wanted = String(value || '').trim();
     if (!wanted) return null;
+    let exact = null;
     let partial = null;
     for (const node of document.querySelectorAll(
       'button[data-entry], [data-entry][role="radio"]'
     )) {
-      if (!isVisible(node)) continue;
+      if (!isUsable(node)) continue;
       const entry = clampText(node.getAttribute('data-entry'), 120);
+      if (entry === wanted) {
+        if (isVisible(node)) return node;
+        exact = exact || node;
+        continue;
+      }
       const label = clampText(node.getAttribute('aria-label') || node.textContent, 90);
-      if (entry === wanted || label === wanted) return node;
-      if (!partial && label.includes(wanted)) partial = node;
+      if (label === wanted) {
+        if (isVisible(node)) return node;
+        exact = exact || node;
+      } else if (!partial && label.includes(wanted)) {
+        partial = node;
+      }
     }
-    return partial;
+    return exact || partial;
   }
 
   let lastUiKey = '';

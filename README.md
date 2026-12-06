@@ -90,11 +90,13 @@ l'onglet est fermé, la télécommande affiche « Chromebook introuvable ».
   lecteur les propose (le second n’apparaît donc que pour les séries)
 - **Sources** : ouvre une feuille compacte pour changer de version (VF, VOSTFR,
   VO) et de lecteur sans se lever
+- **Suivant** : passe directement au lecteur suivant (utile en plein écran, quand
+  la liste des lecteurs de miaw.tv n’est plus visible)
 - **Widget** : bouton dans le pied de page pour afficher le raccourci MIAW sur
   miaw.tv en mode normal, mini ou masqué. Le raccourci ne s’affiche que sur les
   pages de film/série et disparaît automatiquement en plein écran.
-- Plein écran : la vidéo du lecteur, puis bascule de la fenêtre Chrome du
-  Chromebook en secours
+- Plein écran : clique le bouton « Plein écran » natif de miaw.tv (le vrai plein
+  écran du lecteur), avec le mode cinéma puis la fenêtre Chrome en secours
 
 L'écran reste allumé sur le téléphone quand le navigateur le permet
 (Screen Wake Lock), et la page se reconnecte automatiquement après une coupure.
@@ -128,9 +130,11 @@ L'écran reste allumé sur le téléphone quand le navigateur le permet
   `matches` / `host_permissions` du manifeste, puis recharger l'extension.
 - **Un seul lecteur** : la télécommande pilote la plus grosse vidéo en cours de
   lecture (toutes frames et shadow DOM confondus).
-- **Plein écran** : Chrome n'autorise pas une page à passer une autre page en
-  plein écran sans geste local. L'extension agrandit donc la vidéo du lecteur
-  (mode cinéma) puis bascule la fenêtre Chrome entière en secours.
+- **Plein écran** : la télécommande clique d’abord le bouton « Plein écran » de
+  miaw.tv (qui gère lui-même le plein écran CSS de la vidéo). Si la page ne
+  propose pas ce bouton, Chrome n’autorise pas une page à passer une autre page
+  en plein écran sans geste local : l’extension agrandit alors la vidéo (mode
+  cinéma) puis bascule la fenêtre Chrome entière en secours.
 - **Ordinateur allumé** : le Chromebook doit rester ouvert, l'onglet miaw.tv
   actif (un onglet en arrière-plan fonctionne, mais peut être ralenti par Chrome).
 - **PeerJS public** : si `0.peerjs.com` est bloqué, la signalisation échoue.
