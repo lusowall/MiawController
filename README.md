@@ -20,6 +20,14 @@ Le serveur public PeerJS ne sert qu'à la signalisation (échange des offres SDP
 Les commandes et l'état de lecture passent ensuite en direct entre les deux
 navigateurs (WebRTC data channel, chiffré par DTLS).
 
+## Télécharger l'extension
+
+[**Télécharger la dernière version (zip)**](https://github.com/lusowall/MiawController/releases/latest)
+
+Décompresser le zip, puis ouvrir `chrome://extensions`, activer **Mode développeur**
+et cliquer sur **Charger l'extension non empaquetée** en choisissant le dossier
+`miaw-remote-ext`.
+
 ## Contenu du dépôt
 
 | Fichier | Rôle |

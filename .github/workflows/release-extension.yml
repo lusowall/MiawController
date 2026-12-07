@@ -1,0 +1,41 @@
+name: Release extension
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Lire la version de l'extension
+        id: version
+        run: |
+          VERSION=$(node -p "require('./miaw-remote-ext/manifest.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Créer le zip
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          zip -r "miaw-remote-$VERSION.zip" miaw-remote-ext -x '*.bak'
+
+      - name: Publier la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          TAG="v$VERSION"
+          NOTES="Extension MIAW Remote v$VERSION. Téléchargez le zip, décompressez-le, puis ouvrez chrome://extensions, activez le mode développeur et cliquez sur « Charger l'extension non empaquetée » en choisissant le dossier miaw-remote-ext."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "miaw-remote-$VERSION.zip" --clobber
+          else
+            gh release create "$TAG" "miaw-remote-$VERSION.zip" --title "MIAW Remote v$VERSION" --notes "$NOTES"
+          fi
