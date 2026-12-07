@@ -68,9 +68,7 @@ Créer un nouveau site par glisser-déposer et déposer un dossier contenant
    film ou un épisode et **lancer la lecture une première fois**.
 2. Cliquer sur le bouton vert flottant **MIAW** en bas à droite de la page
    (ou sur l'icône de l'extension).
-3. La première fois, coller l'adresse de la page télécommande dans
-   **Réglages → Adresse de la page télécommande**, puis **Enregistrer**.
-4. Scanner le QR code avec l'appareil photo du téléphone.
+3. Scanner le QR code avec l'appareil photo du téléphone.
    Sur ordinateur, **Ouvrir** ouvre le même lien dans un nouvel onglet.
 
 Le téléphone mémorise l'appairage : aux utilisations suivantes, il suffit
@@ -151,7 +149,6 @@ L'écran reste allumé sur le téléphone quand le navigateur le permet
 
 | Symptôme | Piste |
 | --- | --- |
-| « Configurez l'adresse » | Coller l'URL HTTPS de la page dans les réglages. |
 | « Chromebook introuvable » | Onglet miaw.tv fermé, extension désactivée, ou QR code régénéré depuis. |
 | Rien ne se passe au scan | La page doit être en HTTPS ; vérifier que le téléphone a Internet. |
 | « Aucune vidéo détectée » | Lancer la lecture sur miaw.tv, attendre le chargement, recharger la page. |
@@ -196,6 +193,6 @@ Après toute modification de l'extension : `chrome://extensions` → bouton
 | `background.js` | service worker | Relaie état/commandes, gère le plein écran, réveille l'offscreen. |
 | `offscreen.js` | document offscreen | Unique contexte MV3 autorisé à garder WebRTC ; pair PeerJS + authentification. |
 | `pair.js` | partout | Génération/stockage de l'identifiant, du jeton et de l'URL distante. |
-| `panel.js` | miaw.tv (top frame) | Panneau flottant : QR code, état, réglages. |
+| `panel.js` | miaw.tv (top frame) | Panneau flottant : QR code et état. |
 | `popup.html/js` | popup | Même QR code depuis la barre d'outils. |
 | `qrcode.js` | popup + panneau | Générateur de QR code local. |

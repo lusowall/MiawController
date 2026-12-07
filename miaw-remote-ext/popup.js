@@ -11,10 +11,6 @@ const linkCode = $('link');
 const copyBtn = $('copy');
 const openBtn = $('open');
 const renewBtn = $('renew');
-const urlInput = $('url');
-const saveBtn = $('save');
-const savedLabel = $('saved');
-const errorLabel = $('error');
 
 let pair = null;
 let remoteUrl = '';
@@ -31,7 +27,7 @@ function setStatus(tone, text) {
 function renderQr() {
   if (!link) {
     qrBox.innerHTML =
-      '<div class="qr-empty">Renseignez l’adresse de la page télécommande ci-dessous.</div>';
+      '<div class="qr-empty">Adresse de la télécommande indisponible.</div>';
     lastQrLink = '';
     return;
   }
@@ -63,12 +59,8 @@ function render() {
   copyBtn.disabled = !link;
   openBtn.disabled = !link;
 
-  if (urlInput.value !== remoteUrl && document.activeElement !== urlInput) {
-    urlInput.value = remoteUrl;
-  }
-
   if (!remoteUrl) {
-    setStatus('warn', 'Configurez l’adresse de la télécommande');
+    setStatus('warn', 'Adresse de la télécommande indisponible');
   } else if (connected) {
     setStatus('ok', hasVideo ? 'Téléphone connecté' : 'Téléphone connecté · aucune vidéo');
   } else if (hasVideo) {
@@ -99,47 +91,11 @@ async function init() {
     remoteUrl = response.url || '';
     connected = !!response.connected;
     hasVideo = !!(response.state && response.state.state);
-    if (!urlInput.value) urlInput.value = remoteUrl;
     render();
   } catch {
     setStatus('warn', 'Rechargez l’extension');
   }
 }
-
-async function saveUrl() {
-  savedLabel.hidden = true;
-  errorLabel.hidden = true;
-  saveBtn.disabled = true;
-  try {
-    const response = await chrome.runtime.sendMessage({
-      type: 'setUrl',
-      url: urlInput.value.trim()
-    });
-    if (response && response.ok) {
-      remoteUrl = response.url;
-      urlInput.value = response.url;
-      lastQrLink = '';
-      savedLabel.hidden = false;
-      setTimeout(() => {
-        savedLabel.hidden = true;
-      }, 1800);
-      render();
-    } else {
-      errorLabel.textContent = (response && response.error) || 'Adresse invalide.';
-      errorLabel.hidden = false;
-    }
-  } catch {
-    errorLabel.textContent = 'Impossible d’enregistrer cette adresse.';
-    errorLabel.hidden = false;
-  } finally {
-    saveBtn.disabled = false;
-  }
-}
-
-saveBtn.addEventListener('click', saveUrl);
-urlInput.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') saveUrl();
-});
 
 renewBtn.addEventListener('click', async () => {
   renewBtn.disabled = true;

@@ -215,40 +215,6 @@
     .btn.ghost { background: rgba(250, 251, 251, .055); border-color: var(--line); color: var(--text); }
     .btn.ghost:hover { background: rgba(250, 251, 251, .09); }
     .btn.small { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 9px; }
-    .settings { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-    .settings summary {
-      cursor: pointer;
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 600;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      outline: none;
-    }
-    .settings summary::-webkit-details-marker { display: none; }
-    .settings summary::before { content: "+"; font-size: 14px; line-height: 1; color: var(--accent); }
-    .settings[open] summary::before { content: "−"; }
-    .settings summary:hover { color: var(--text); }
-    .lbl { display: block; margin: 10px 0 5px; font-size: 11px; color: var(--muted); }
-    .input {
-      width: 100%;
-      height: 34px;
-      padding: 0 10px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      background: rgba(0, 0, 0, .28);
-      color: var(--text);
-      font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-      outline: none;
-    }
-    .input:focus { border-color: rgba(199, 243, 107, .55); box-shadow: 0 0 0 3px rgba(199, 243, 107, .1); }
-    .tiny { margin: 7px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
-    .tiny b { color: rgba(250, 251, 251, .78); font-weight: 600; }
-    .settings-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-    .saved { color: #39d98a; font-size: 11px; }
-    .error { margin: 7px 0 0; color: #ff9d8a; font-size: 11px; }
     .foot {
       display: flex;
       align-items: center;
@@ -298,14 +264,6 @@
           <button class="btn primary open" type="button" disabled>${ICONS.external} Ouvrir</button>
           <button class="btn ghost renew" type="button">${ICONS.refresh} Nouveau code</button>
         </div>
-        <details class="settings">
-          <summary>Réglages</summary>
-          <label class="lbl" for="mr-url">Adresse de la page télécommande</label>
-          <input class="input" id="mr-url" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://pseudo.github.io/miaw-remote/" />
-          <p class="tiny">Hébergez <b>index.html</b> sur GitHub Pages ou Netlify, puis collez son adresse ici.</p>
-          <div class="settings-row"><button class="btn ghost small save" type="button">Enregistrer</button><span class="saved" hidden>Enregistré</span></div>
-          <p class="error" hidden></p>
-        </details>
         <footer class="foot"><span class="live-dot"></span>WebRTC direct · aucun serveur</footer>
         <div class="foot"><button class="btn ghost small" id="helpBtn" type="button">${ICONS.help} Aide</button></div>
       </section>
@@ -345,11 +303,6 @@
   const openBtn = $('.open');
   const renewBtn = $('.renew');
   const closeBtn = $('.close');
-  const settings = $('.settings');
-  const urlInput = $('#mr-url');
-  const saveBtn = $('.save');
-  const savedLabel = $('.saved');
-  const errorLabel = $('.error');
   const wrap = $('.wrap');
 
   // Le raccourci ne sert que sur les pages de contenu (film, série, épisode…).
@@ -503,7 +456,6 @@
   let connected = false;
   let hasVideo = false;
   let lastQrLink = '';
-  let settingsTouched = false;
 
   function setStatus(tone, text) {
     statusDot.dataset.tone = tone;
@@ -512,13 +464,12 @@
 
   function setBusy(busy) {
     renewBtn.disabled = busy;
-    saveBtn.disabled = busy;
   }
 
   function renderQr(link) {
     if (!link) {
       qrBox.innerHTML =
-        '<div class="qr-empty">Renseignez l’adresse de la page télécommande dans les réglages.</div>';
+        '<div class="qr-empty">Adresse de la télécommande indisponible.</div>';
       lastQrLink = '';
       return;
     }
@@ -544,12 +495,11 @@
     fabDot.hidden = !connected;
 
     if (!currentUrl) {
-      setStatus('warn', 'Configurez l’adresse de la télécommande');
+      setStatus('warn', 'Adresse de la télécommande indisponible');
       renderQr('');
       linkRow.hidden = true;
       copyBtn.disabled = true;
       openBtn.disabled = true;
-      if (!settingsTouched) settings.open = true;
       return;
     }
 
@@ -560,10 +510,6 @@
     linkCode.title = currentLink;
     copyBtn.disabled = !currentLink;
     openBtn.disabled = !currentLink;
-
-    if (shadow.activeElement !== urlInput && urlInput.value !== currentUrl) {
-      urlInput.value = currentUrl;
-    }
 
     if (connected) {
       setStatus('ok', hasVideo ? 'Téléphone connecté' : 'Téléphone connecté · aucune vidéo');
@@ -583,7 +529,6 @@
       currentUrl = response.url || '';
       connected = !!response.connected;
       hasVideo = !!(response.state && response.state.state);
-      if (!urlInput.value) urlInput.value = currentUrl;
       render();
     } catch {
       setStatus('warn', 'Rechargez la page miaw.tv');
@@ -656,50 +601,6 @@
       setStatus('warn', 'Impossible de générer un nouveau code');
     } finally {
       setBusy(false);
-    }
-  });
-
-  async function saveUrl() {
-    const value = urlInput.value.trim();
-    errorLabel.hidden = true;
-    savedLabel.hidden = true;
-    setBusy(true);
-    try {
-      const response = await chrome.runtime.sendMessage({ type: 'setUrl', url: value });
-      if (response && response.ok) {
-        currentUrl = response.url;
-        urlInput.value = response.url;
-        lastQrLink = '';
-        savedLabel.hidden = false;
-        setTimeout(() => {
-          savedLabel.hidden = true;
-        }, 1800);
-        render();
-      } else {
-        errorLabel.textContent = (response && response.error) || 'Adresse invalide.';
-        errorLabel.hidden = false;
-      }
-    } catch {
-      errorLabel.textContent = 'Impossible d’enregistrer cette adresse.';
-      errorLabel.hidden = false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  saveBtn.addEventListener('click', (event) => {
-    event.stopPropagation();
-    saveUrl();
-  });
-
-  settings.addEventListener('toggle', () => {
-    settingsTouched = true;
-  });
-
-  urlInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      saveUrl();
     }
   });
 
