@@ -16,7 +16,7 @@
   }
 
   const MIAW_HOST = /(^|\.)miaw\.tv$/;
-  const PLAYER_HOST = /(^|\.)(staticmoly\.me|fradov\.com|ofbax\.com|dotrab\.com|miwav\.net|vrodaz\.com|tapirov\.com|sadrip\.com|vromov\.com|blinkflux\.lol|uqload\.vc|fxpy\.cc|vidzy\.org|vidzy\.cc|fluxora\.sbs|embedwave\.cc|nxsha\.app|cinesrc\.st|cineflix\.st|vidcore\.org|vidflix\.club|vidprime\.top|moviez\.ac|heiwastream\.fr|aether\.bar|bright67\.online|zxcstream\.xyz)$/;
+  const PLAYER_HOST = /(^|\.)(staticmoly\.me|fradov\.com|ofbax\.com|dotrab\.com|miwav\.net|vrodaz\.com|tapirov\.com|sadrip\.com|vromov\.com|blinkflux\.lol|uqload\.vc|fxpy\.cc|vidzy\.org|vidzy\.cc|fluxora\.sbs|embedwave\.cc|nxsha\.app|cinesrc\.st|cineflix\.st|vidcore\.org|vidnest\.pro|vidflix\.club|vidprime\.top|moviez\.ac|heiwastream\.fr|aether\.bar|bright67\.online|zxcstream\.xyz)$/;
 
   const hostOf = (value) => {
     try {
