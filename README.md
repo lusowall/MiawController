@@ -154,6 +154,7 @@ L'écran reste allumé sur le téléphone quand le navigateur le permet
 | « Chromebook introuvable » | Onglet miaw.tv fermé, extension désactivée, ou QR code régénéré depuis. |
 | Rien ne se passe au scan | La page doit être en HTTPS ; vérifier que le téléphone a Internet. |
 | « Aucune vidéo détectée » | Lancer la lecture sur miaw.tv, attendre le chargement, recharger la page. |
+| Pas de bouton « Épisode suivant » / « Sources » | Vérifier sur le panneau miaw.tv que le point vert et « Téléphone connecté » sont affichés ; sinon rescanner le QR (le téléphone est resté sur une ancienne session). |
 | La lecture ne démarre pas | Cliquer une fois sur lecture sur le Chromebook (politique d'autoplay). |
 | Le bouton flottant n'apparaît pas | Il n'est visible que sur les pages de film/série (pas l'accueil) et se masque en plein écran. Vérifier le réglage **Widget** de la télécommande, puis recharger l'onglet miaw.tv. |
 | Le QR ne se met pas à jour | Cliquer **Nouveau code**, puis rescanner. |

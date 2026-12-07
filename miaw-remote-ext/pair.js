@@ -59,7 +59,17 @@ async function setRemoteUrl(value) {
 
 function buildRemoteLink(url, pair) {
   if (!url || !pair || !pair.id || !pair.token) return '';
-  return url.split('#')[0] + '#' + pair.id + '.' + pair.token;
+  // La version dans l'URL évite que le téléphone garde une ancienne page en
+  // cache après une mise à jour de l'extension / du site.
+  let version = '';
+  try {
+    version = chrome.runtime.getManifest().version;
+  } catch {
+    /* contexte sans manifeste */
+  }
+  const base = url.split('#')[0].split('?')[0];
+  const query = version ? '?v=' + encodeURIComponent(version) : '';
+  return base + query + '#' + pair.id + '.' + pair.token;
 }
 
 async function getTheme() {
