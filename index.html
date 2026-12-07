@@ -317,6 +317,8 @@
   .diag-summary[data-tone="ok"]{border-color:rgba(57,217,138,.32);background:rgba(57,217,138,.08)}
   .diag-summary[data-tone="warn"]{border-color:rgba(232,176,74,.32);background:rgba(232,176,74,.08)}
   .diag-summary[data-tone="fail"]{border-color:rgba(239,127,112,.32);background:rgba(239,127,112,.08)}
+  .diag-advice{margin-top:4px}
+  .diag-advice .diag-list .n{background:rgba(232,176,74,.16);color:var(--warn)}
   .diag h3{margin:18px 0 8px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
   .diag-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
   .diag-list li{display:flex;gap:9px;font-size:11.5px;line-height:1.45;color:var(--muted)}
@@ -458,6 +460,10 @@
     <p class="diag-lead" id="diagLead">Vérification des conditions de connexion…</p>
     <ol class="checks" id="diagChecks"></ol>
     <div class="diag-summary" id="diagSummary" data-tone="wait">Vérifications en cours…</div>
+    <div class="diag-advice" id="diagAdvice" hidden>
+      <h3>Que faire ?</h3>
+      <ul class="diag-list" id="diagAdviceList"></ul>
+    </div>
 
     <h3>Comment ça marche</h3>
     <ol class="diag-list">
@@ -508,7 +514,7 @@
   <div class="overlay-card">
     <div class="spinner" id="overlaySpinner"></div>
     <div class="overlay-ico" id="overlayIcon" hidden></div>
-    <h2 id="overlayTitle">Connexion au Chromebook…</h2>
+    <h2 id="overlayTitle">Connexion…</h2>
     <p id="overlayText">Recherche du lecteur miaw.tv.</p>
     <button class="btn" id="retry" type="button" hidden>Réessayer</button>
     <p class="tiny" id="overlayHint">Scannez le QR code affiché sur miaw.tv.</p>
@@ -565,6 +571,8 @@
   const diag = $('diag');
   const diagChecks = $('diagChecks');
   const diagSummary = $('diagSummary');
+  const diagAdvice = $('diagAdvice');
+  const diagAdviceList = $('diagAdviceList');
   const diagLead = $('diagLead');
   const diagDetails = $('diagDetails');
   const diagRunBtn = $('diagRun');
@@ -1008,7 +1016,7 @@
 
   function command(name, value) {
     if (!authenticated) {
-      toast('Connexion au Chromebook en cours…');
+      toast('Connexion en cours…');
       return;
     }
     if (navigator.vibrate) navigator.vibrate(8);
@@ -1066,6 +1074,9 @@
     if (message.none) {
       state = null;
       receivedAt = performance.now();
+      titleEl.textContent = 'Aucune vidéo détectée';
+      hostEl.textContent = 'miaw.tv';
+      qualityEl.textContent = 'Aucune vidéo';
       renderActionButtons();
       renderSourcesButton();
       setLive(true);
@@ -1203,7 +1214,7 @@
     setStatus('wait', 'Connexion…');
     showOverlay('connecting', {
       spinner: true,
-      title: 'Connexion au Chromebook…',
+      title: 'Connexion…',
       text: 'Recherche du lecteur miaw.tv.',
       hint: 'La première connexion peut prendre quelques secondes.'
     });
@@ -1465,6 +1476,8 @@
     diagChecks.textContent = '';
     diagSummary.dataset.tone = 'wait';
     diagSummary.textContent = 'Vérifications en cours…';
+    diagAdvice.hidden = true;
+    diagAdviceList.textContent = '';
     diagLead.textContent = 'Analyse de la connexion et des conditions…';
 
     const rows = [];
@@ -1527,10 +1540,10 @@
     if (authenticated && conn && conn.open) {
       setDiagCheck(hostRow, 'ok', 'Connecté au PC par le canal direct.');
     } else if (!pair) {
-      setDiagCheck(hostRow, 'warn', 'Impossible à tester sans appairage.');
+      setDiagCheck(hostRow, 'warn', 'Impossible à tester sans appairage : scannez le QR code affiché sur miaw.tv.');
       warnings += 1;
     } else if (!probe || !probe.signal) {
-      setDiagCheck(hostRow, 'warn', "Test impossible : le serveur d'appairage est injoignable.");
+      setDiagCheck(hostRow, 'warn', "Test impossible : serveur d'appairage injoignable. Vérifiez Internet, puis relancez.");
       warnings += 1;
     } else if (probe.host) {
       setDiagCheck(hostRow, 'ok', 'Le PC répond. Appuyez sur « Réessayer » s’il n’est pas connecté.');
@@ -1550,7 +1563,7 @@
     }
     if (ice) {
       if (ice.relay) {
-        setDiagCheck(networkRow, 'warn', 'Connexion via un relais TURN (plus lente).');
+        setDiagCheck(networkRow, 'warn', 'Connexion via un relais TURN (plus lente) : rapprochez le téléphone du routeur ou utilisez le même Wi-Fi.');
         warnings += 1;
       } else if (ice.localNetwork) {
         setDiagCheck(networkRow, 'ok', 'Liaison locale détectée (' + ice.localType + ' ↔ ' + ice.remoteType + ') : même réseau probable.');
@@ -1559,7 +1572,7 @@
         warnings += 1;
       }
     } else {
-      setDiagCheck(networkRow, 'warn', 'Non déterminé : aucune connexion active à analyser.');
+      setDiagCheck(networkRow, 'warn', 'Non déterminé : connectez la télécommande, puis relancez le test.');
       warnings += 1;
     }
 
@@ -1571,10 +1584,10 @@
           (cleanTitle(state.title) || 'miaw.tv')
       );
     } else if (authenticated) {
-      setDiagCheck(videoRow, 'warn', 'Aucune vidéo détectée : lancez un film sur miaw.tv.');
+      setDiagCheck(videoRow, 'warn', 'Aucune vidéo détectée : lancez un film ou un épisode, ou changez de lecteur avec « Sources » / « Lecteur suivant ».');
       warnings += 1;
     } else {
-      setDiagCheck(videoRow, 'warn', 'En attente de la connexion au PC.');
+      setDiagCheck(videoRow, 'warn', 'En attente de la connexion au PC : vérifiez le QR code, puis relancez.');
       warnings += 1;
     }
 
@@ -1587,10 +1600,45 @@
       diagSummary.dataset.tone = 'warn';
       diagSummary.textContent =
         "L'essentiel fonctionne. " + warnings +
-        (warnings > 1 ? ' points à vérifier' : ' point à vérifier') + ' (en orange).';
+        (warnings > 1 ? ' points à vérifier' : ' point à vérifier') +
+        ' (en orange). Voir « Que faire ? » ci-dessous.';
     } else {
       diagSummary.dataset.tone = 'ok';
       diagSummary.textContent = 'Tout est prêt : la télécommande peut piloter miaw.tv.';
+    }
+
+    // Conseils contextuels : on ne les affiche que s'il reste un point orange
+    // ou rouge, ou si le téléphone n'est pas encore prêt.
+    const advice = [];
+    if (!pair) {
+      advice.push('Scannez le QR code affiché sur miaw.tv pour appairer le téléphone.');
+    } else if (!authenticated) {
+      advice.push('Rescannez le QR code : le téléphone n’est pas connecté à la session en cours.');
+    }
+    if (authenticated && !state) {
+      advice.push('Aucune vidéo détectée : lancez un film ou un épisode sur miaw.tv.');
+    }
+    if (authenticated) {
+      advice.push('Changer de lecteur ou de version : ouvrez « Sources », ou appuyez sur « Lecteur suivant ».');
+    }
+    if (failures) {
+      advice.push('Corrigez les lignes rouges ci-dessus, puis appuyez sur « Relancer ».');
+    } else if (warnings) {
+      advice.push('Vérifiez les lignes orange ci-dessus, puis appuyez sur « Relancer ».');
+    }
+    if (advice.length && (warnings || failures || !state || !authenticated)) {
+      diagAdviceList.textContent = '';
+      for (const text of advice) {
+        const li = document.createElement('li');
+        const n = document.createElement('span');
+        n.className = 'n';
+        n.textContent = '→';
+        const span = document.createElement('span');
+        span.textContent = text;
+        li.append(n, span);
+        diagAdviceList.appendChild(li);
+      }
+      diagAdvice.hidden = false;
     }
 
     const report = {
