@@ -17,8 +17,10 @@ Chromebook (Chrome)                          Téléphone
 ```
 
 Le serveur public PeerJS ne sert qu'à la signalisation (échange des offres SDP).
-Les commandes et l'état de lecture passent ensuite en direct entre les deux
-navigateurs (WebRTC data channel, chiffré par DTLS).
+Les commandes et l'état de lecture passent ensuite entre les deux navigateurs
+(WebRTC data channel, chiffré par DTLS) : en direct quand c'est possible, ou via
+un relais TURN public si les réseaux sont différents (4G, partage de connexion,
+NAT strict).
 
 ## Télécharger l'extension
 
@@ -125,9 +127,11 @@ L'écran reste allumé sur le téléphone quand le navigateur le permet
   deviennent invalides.
 - L'extension ne lit que les métadonnées du lecteur (`currentTime`, durée,
   volume, pause, vitesse) et ne transmet rien d'autre.
-- Pas de TURN : les deux appareils doivent pouvoir se joindre en P2P. Sur un
-  réseau très restrictif (NAT symétrique, pare-feu d'entreprise), la connexion
-  peut échouer ; c'est une limite assumée du « zéro serveur ».
+- **Relais TURN** : sur un réseau restrictif (NAT symétrique, 4G, partage de
+  connexion), la connexion directe peut échouer ; un relais TURN public prend
+  alors le relais. Le canal reste chiffré de bout en bout (DTLS) : le relais ne
+  voit que des paquets chiffrés, jamais le contenu. Il voit en revanche les
+  adresses IP et le volume échangé.
 
 ## Limites connues
 

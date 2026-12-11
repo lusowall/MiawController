@@ -7,6 +7,25 @@
 
 const STATE_TTL = 10 * 60 * 1000;
 
+// STUN + TURN public : le relais sert quand la connexion directe échoue
+// (4G, partage de connexion, NAT strict). Le canal WebRTC reste chiffré de
+// bout en bout ; le relais ne voit que des paquets chiffrés.
+const PEER_CONFIG = {
+  config: {
+    iceServers: [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] },
+      {
+        urls: [
+          'turn:turn.evan-brass.net:3478?transport=udp',
+          'turns:turn.evan-brass.net:443?transport=tcp'
+        ],
+        username: 'user',
+        credential: 'password'
+      }
+    ]
+  }
+};
+
 /** tabId:frameId -> { tabId, frameId, score, at, state, title, host } */
 const frames = new Map();
 /** tabId:frameId -> { tabId, frameId, skipIntro, nextEpisode, versions, sources, at } */
@@ -352,7 +371,7 @@ async function start() {
 
     let instance;
     try {
-      instance = peer = new Peer(localId); // signalisation publique PeerJS
+      instance = peer = new Peer(localId, PEER_CONFIG); // signalisation publique PeerJS
     } catch (error) {
       console.warn('[miaw remote] PeerJS:', error);
       retryTimer = setTimeout(start, 5000);

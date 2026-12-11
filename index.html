@@ -467,7 +467,7 @@
 
     <h3>Comment ça marche</h3>
     <ol class="diag-list">
-      <li><span class="n">1</span><span>Le téléphone et l'ordinateur doivent être sur le <b>même Wi-Fi</b>. Aucun serveur relais n'est utilisé : hors réseau local, certains routeurs bloquent la connexion directe.</span></li>
+      <li><span class="n">1</span><span>Le téléphone et l'ordinateur se connectent en direct s'ils sont sur le <b>même Wi-Fi</b>. Sinon (4G, partage de connexion, réseaux différents), un <b>relais TURN public</b> prend le relais : le trafic reste chiffré de bout en bout, le relais ne voit que des paquets chiffrés.</span></li>
       <li><span class="n">2</span><span>Sur l'ordinateur : <b>Chrome à jour</b>, l'extension <b>MIAW Remote</b> activée, et un onglet <b>miaw.tv</b> ouvert avec un film lancé.</span></li>
       <li><span class="n">3</span><span>Cliquez sur le bouton vert <b>MIAW</b> en bas de miaw.tv, puis scannez le <b>QR code</b>. Le lien contient un code d'appairage secret.</span></li>
       <li><span class="n">4</span><span>Cette page doit être ouverte en <b>HTTPS</b>. Ne partagez jamais le lien complet : il donne le contrôle du lecteur.</span></li>
@@ -601,11 +601,23 @@
     }
   ];
   const THEMES = ['miaw', 'rouge', 'nuit'];
+  // STUN pour trouver l'adresse publique ; TURN public en secours quand la
+  // connexion directe est impossible (4G, partage de connexion, NAT strict).
+  // Le relais ne transporte que du trafic WebRTC chiffré de bout en bout.
+  const ICE_SERVERS = [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] },
+    {
+      urls: [
+        'turn:turn.evan-brass.net:3478?transport=udp',
+        'turns:turn.evan-brass.net:443?transport=tcp'
+      ],
+      username: 'user',
+      credential: 'password'
+    }
+  ];
   const PEER_CONFIG = {
     config: {
-      iceServers: [
-        { urls: ['stun:stun.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] }
-      ]
+      iceServers: ICE_SERVERS
     }
   };
 
@@ -1492,7 +1504,7 @@
     const pairRow = add('Télécommande appairée');
     const signalRow = add("Serveur d'appairage joignable");
     const hostRow = add('Ordinateur joignable (extension active)');
-    const networkRow = add('Même réseau local (Wi-Fi)');
+    const networkRow = add('Réseau entre le téléphone et le PC');
     const videoRow = add('Vidéo lancée sur miaw.tv');
 
     let failures = 0;
@@ -1563,13 +1575,11 @@
     }
     if (ice) {
       if (ice.relay) {
-        setDiagCheck(networkRow, 'warn', 'Connexion via un relais TURN (plus lente) : rapprochez le téléphone du routeur ou utilisez le même Wi-Fi.');
-        warnings += 1;
+        setDiagCheck(networkRow, 'ok', 'Connexion relayée (TURN) : les deux appareils ne se joignent pas directement (4G, partage de connexion ou NAT strict). C’est normal hors du même Wi-Fi ; le trafic reste chiffré de bout en bout.');
       } else if (ice.localNetwork) {
         setDiagCheck(networkRow, 'ok', 'Liaison locale détectée (' + ice.localType + ' ↔ ' + ice.remoteType + ') : même réseau probable.');
       } else {
-        setDiagCheck(networkRow, 'warn', 'Liaison via Internet (' + ice.localType + ' ↔ ' + ice.remoteType + '). Le même Wi-Fi est recommandé.');
-        warnings += 1;
+        setDiagCheck(networkRow, 'ok', 'Connexion directe via Internet (' + ice.localType + ' ↔ ' + ice.remoteType + '). Aucun relais nécessaire.');
       }
     } else {
       setDiagCheck(networkRow, 'warn', 'Non déterminé : connectez la télécommande, puis relancez le test.');
