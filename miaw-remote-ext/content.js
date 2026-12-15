@@ -439,23 +439,35 @@
 
   const SKIP_INTRO_RE =
     /(passer|sauter|ignorer)\s+(l['’]\s*|le\s+)?(introduction|intro|g[ée]n[ée]rique)|skip\s+(the\s+)?(intro|opening)/i;
+  // Le lecteur miaw.tv affiche « Passer le récap » quand TheIntroDB fournit un
+  // segment « recap » (résumé des épisodes précédents).
+  const SKIP_RECAP_RE =
+    /(passer|sauter|ignorer)\s+(le\s+|la\s+)?(r[ée]cap|r[ée]sum[ée])|skip\s+(the\s+)?recap/i;
   const NEXT_EPISODE_RE =
     /^(?:[▶►]\s*)?(?:(?:épisode|episode)\s+suivant|suivant|next\s+episode)\b/i;
   const EPISODE_CODE_RE = /\bS\d{1,2}\s*E\d{1,3}\b/i;
 
-  function findSkipIntro() {
+  function findSkipButton(re) {
     for (const node of document.querySelectorAll('button,a,[role="button"]')) {
       if (!isVisible(node)) continue;
       const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
       const label = (node.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
       if (
-        (text && text.length < 80 && SKIP_INTRO_RE.test(text)) ||
-        (label && label.length < 80 && SKIP_INTRO_RE.test(label))
+        (text && text.length < 80 && re.test(text)) ||
+        (label && label.length < 80 && re.test(label))
       ) {
         return node;
       }
     }
     return null;
+  }
+
+  function findSkipIntro() {
+    return findSkipButton(SKIP_INTRO_RE);
+  }
+
+  function findSkipRecap() {
+    return findSkipButton(SKIP_RECAP_RE);
   }
 
   function findNextEpisode() {
@@ -604,6 +616,7 @@
 
   function reportUi(force = false) {
     let skipIntro = false;
+    let skipRecap = false;
     let nextEpisode = false;
     let versions = [];
     let sources = [];
@@ -611,6 +624,11 @@
       skipIntro = !!findSkipIntro();
     } catch {
       skipIntro = false;
+    }
+    try {
+      skipRecap = !!findSkipRecap();
+    } catch {
+      skipRecap = false;
     }
     try {
       nextEpisode = !!findNextEpisode();
@@ -629,6 +647,7 @@
     }
     const key = JSON.stringify([
       skipIntro,
+      skipRecap,
       nextEpisode,
       versions.map((item) => item.label + ':' + item.active),
       sources.map((item) => item.entry + ':' + item.active)
@@ -641,7 +660,7 @@
     if (!force && !stale && key === lastUiKey) return;
     lastUiKey = key;
     lastUiSentAt = now;
-    send({ type: 'ui', skipIntro, nextEpisode, versions, sources });
+    send({ type: 'ui', skipIntro, skipRecap, nextEpisode, versions, sources });
   }
 
   // Attend le rendu React après un clic avant de republier l'état.
@@ -663,6 +682,13 @@
     }
     if (name === 'skipIntro') {
       const skip = findSkipIntro();
+      if (!skip) return false;
+      skip.click();
+      reportUiSoon();
+      return true;
+    }
+    if (name === 'skipRecap') {
+      const skip = findSkipRecap();
       if (!skip) return false;
       skip.click();
       reportUiSoon();

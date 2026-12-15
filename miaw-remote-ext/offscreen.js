@@ -28,7 +28,7 @@ const PEER_CONFIG = {
 
 /** tabId:frameId -> { tabId, frameId, score, at, state, title, host } */
 const frames = new Map();
-/** tabId:frameId -> { tabId, frameId, skipIntro, nextEpisode, versions, sources, at } */
+/** tabId:frameId -> { tabId, frameId, skipIntro, skipRecap, nextEpisode, versions, sources, at } */
 const uiFrames = new Map();
 
 let peer = null;
@@ -113,6 +113,7 @@ function cleanSources(list) {
 function mergedUi(tabId) {
   const cutoff = Date.now() - 6000;
   let skipIntro = false;
+  let skipRecap = false;
   let nextEpisode = false;
   let versions = [];
   let sources = [];
@@ -123,11 +124,12 @@ function mergedUi(tabId) {
     }
     if (entry.tabId !== tabId) continue;
     skipIntro = skipIntro || entry.skipIntro;
+    skipRecap = skipRecap || entry.skipRecap;
     nextEpisode = nextEpisode || entry.nextEpisode;
     if (!versions.length && entry.versions && entry.versions.length) versions = entry.versions;
     if (!sources.length && entry.sources && entry.sources.length) sources = entry.sources;
   }
-  return { skipIntro, nextEpisode, versions, sources };
+  return { skipIntro, skipRecap, nextEpisode, versions, sources };
 }
 
 // Retrouve la frame précise qui a signalé un bouton (intro / épisode suivant),
@@ -235,6 +237,7 @@ function handleCommand(message) {
   if (
     message.name === 'next' ||
     message.name === 'skipIntro' ||
+    message.name === 'skipRecap' ||
     message.name === 'version' ||
     message.name === 'source' ||
     message.name === 'fs'
@@ -244,15 +247,19 @@ function handleCommand(message) {
       push();
       return;
     }
-    // « épisode suivant » et « ignorer l'intro » peuvent vivre dans la page
-    // miaw.tv ou dans l'iframe du lecteur : on clique dans la frame qui les a
-    // signalés. Versions et lecteurs sont toujours dans la page principale.
+    // « épisode suivant », « ignorer l'intro » et « ignorer le récap » peuvent
+    // vivre dans la page miaw.tv ou dans l'iframe du lecteur : on clique dans
+    // la frame qui les a signalés. Versions et lecteurs sont toujours dans la
+    // page principale.
     let frameId = 0;
     if (message.name === 'next') {
       const ui = frameForUi(pageTabId, 'nextEpisode');
       if (ui) frameId = ui.frameId;
     } else if (message.name === 'skipIntro') {
       const ui = frameForUi(pageTabId, 'skipIntro');
+      if (ui) frameId = ui.frameId;
+    } else if (message.name === 'skipRecap') {
+      const ui = frameForUi(pageTabId, 'skipRecap');
       if (ui) frameId = ui.frameId;
     }
     chrome.runtime
@@ -458,6 +465,7 @@ chrome.runtime.onMessage.addListener((message, sender) => {
       tabId: sender.tab.id,
       frameId: sender.frameId,
       skipIntro: !!message.skipIntro,
+      skipRecap: !!message.skipRecap,
       nextEpisode: !!message.nextEpisode,
       versions: cleanVersions(message.versions),
       sources: cleanSources(message.sources),

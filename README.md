@@ -94,8 +94,10 @@ l'onglet est fermé, la télécommande affiche « Chromebook introuvable ».
 - Curseur de position (l'heure avance en douceur entre deux états)
 - Volume et coupure du son
 - Vitesse de lecture : 0,75× → 2×
-- **Ignorer l’intro** et **Épisode suivant** : boutons affichés uniquement quand le
-  lecteur les propose (le second n’apparaît donc que pour les séries)
+- **Ignorer le récap**, **Ignorer l’intro** et **Épisode suivant** : boutons
+  affichés uniquement quand le lecteur les propose (le récap et l’épisode suivant
+  n’apparaissent donc que pour les séries). Le récap correspond au résumé des
+  épisodes précédents fourni par TheIntroDB ; le bouton disparaît une fois passé.
 - **Sources** et **Lecteur suivant** restent disponibles même quand la télécommande
   affiche « Recherche du lecteur… » : on peut changer de lecteur pendant qu’un
   épisode charge, sans attendre que la vidéo soit détectée.

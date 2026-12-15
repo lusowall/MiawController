@@ -87,6 +87,7 @@
   // Simule les contrôles de la page /regarder de miaw.tv.
   const ui = {
     skipIntro: true,
+    skipRecap: true,
     nextEpisode: true,
     versions: [
       { label: 'VF', active: true },
@@ -206,6 +207,10 @@
         case 'skipIntro':
           ui.skipIntro = false;
           connection.send({ type: 'toast', message: 'Intro passée (simulation).' });
+          break;
+        case 'skipRecap':
+          ui.skipRecap = false;
+          connection.send({ type: 'toast', message: 'Récap passé (simulation).' });
           break;
         case 'version': {
           const target = ui.versions.find((item) => item.label === message.value);

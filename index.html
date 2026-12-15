@@ -160,10 +160,12 @@
   .pill b{color:var(--text);font-weight:650}
   .pill small{font-size:10px;font-weight:500;color:var(--dim)}
   .pill[hidden]{display:none}
-  .quick{display:flex;gap:8px}
+  .quick{display:flex;flex-wrap:wrap;gap:8px}
   .quick[hidden]{display:none}
+  /* Trois boutons possibles (récap, intro, épisode suivant) : on laisse la
+     ligne se replier pour que les libellés restent lisibles sur un téléphone. */
   .quick-btn{
-    flex:1;min-width:0;height:48px;border:1px solid var(--line);border-radius:14px;
+    flex:1 1 120px;min-width:0;height:48px;border:1px solid var(--line);border-radius:14px;
     background:rgba(250,251,251,.045);color:var(--text);display:flex;align-items:center;
     justify-content:center;gap:8px;font-size:12.5px;font-weight:650;cursor:pointer;
     transition:background .15s ease,transform .1s ease;
@@ -384,6 +386,10 @@
     </section>
 
     <section class="quick" id="quick" aria-label="Raccourcis" hidden>
+      <button class="quick-btn accent" id="skipRecap" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7 5 12l6 5z" fill="currentColor" stroke="none"/><path d="M19 7l-6 5 6 5z" fill="currentColor" stroke="none"/></svg>
+        <span>Ignorer le récap</span>
+      </button>
       <button class="quick-btn accent" id="skipIntro" type="button" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7 5 12l6 5z" fill="currentColor" stroke="none"/><path d="M19 7l-6 5 6 5z" fill="currentColor" stroke="none"/></svg>
         <span>Ignorer l’intro</span>
@@ -546,6 +552,7 @@
   const fsBtn = $('fs');
   const quick = $('quick');
   const skipIntroBtn = $('skipIntro');
+  const skipRecapBtn = $('skipRecap');
   const nextEpBtn = $('nextEp');
   const sourcesBtn = $('sources');
   const sourcesLabel = $('sourcesLabel');
@@ -642,7 +649,7 @@
   // Dernières infos de page connues (versions, lecteurs, épisode suivant).
   // On les garde quand la vidéo disparaît pour que les boutons restent
   // utilisables pendant « Recherche du lecteur… ».
-  let lastUi = { skipIntro: false, nextEpisode: false, versions: [], sources: [] };
+  let lastUi = { skipIntro: false, skipRecap: false, nextEpisode: false, versions: [], sources: [] };
   let receivedAt = 0;
   let draggingSeek = false;
   let draggingVolume = false;
@@ -786,6 +793,7 @@
   function normalizeUi(ui) {
     return {
       skipIntro: !!(ui && ui.skipIntro),
+      skipRecap: !!(ui && ui.skipRecap),
       nextEpisode: !!(ui && ui.nextEpisode),
       versions: ui && Array.isArray(ui.versions) ? ui.versions : [],
       sources: ui && Array.isArray(ui.sources) ? ui.sources : []
@@ -794,11 +802,13 @@
 
   function renderActionButtons() {
     const ui = lastUi;
+    const recap = !!ui.skipRecap;
     const skip = !!ui.skipIntro;
     const next = !!ui.nextEpisode;
+    skipRecapBtn.hidden = !recap;
     skipIntroBtn.hidden = !skip;
     nextEpBtn.hidden = !next;
-    quick.hidden = !skip && !next;
+    quick.hidden = !recap && !skip && !next;
   }
 
   function sourcesData() {
@@ -1096,6 +1106,7 @@
       const hasPageActions =
         !!lastUi.nextEpisode ||
         lastUi.skipIntro ||
+        lastUi.skipRecap ||
         lastUi.versions.length > 0 ||
         lastUi.sources.length > 0;
       if (hasPageActions) {
@@ -1784,6 +1795,9 @@
 
   skipIntroBtn.addEventListener('click', () => {
     command('skipIntro');
+  });
+  skipRecapBtn.addEventListener('click', () => {
+    command('skipRecap');
   });
 
   nextEpBtn.addEventListener('click', () => {
